@@ -83,7 +83,7 @@ body {
 
 .action-bar {
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-end;
     align-items: center;
     flex-wrap: wrap;
     gap: 10px;
@@ -100,9 +100,11 @@ body {
     padding: 9px 14px;
     border-radius: 6px;
     text-decoration: none;
+    cursor: pointer;
 }
 
-.full-report-link.visible {
+.full-report-link.visible,
+.full-report-link.action-btn {
     display: inline-block;
 }
 
@@ -112,7 +114,7 @@ body {
 }
 
 .action-bar .button {
-    margin: 0 0 0 auto;
+    margin: 0;
     padding: 10px 18px;
     font-size: 13px;
 }
@@ -552,6 +554,10 @@ body {
             View Full All-Hazards Property Report &#8599;
         </a>
 
+        <button type="button" id="signOutBtn" class="full-report-link action-btn" onclick="signOutArcGIS()">
+            Sign Out
+        </button>
+
         <button type="button" class="button" onclick="printReport()">
             PRINT / SAVE AS PDF
         </button>
@@ -637,6 +643,8 @@ body {
 </div>
 
 <script>
+const OAUTH_APP_ID = "CFHX9iHIxbUaHh5w";
+const PORTAL_URL = "https://www.arcgis.com";
 const DEFAULT_WEBMAP_ID = "11a64cb3eb6f449fbdbf76afb8560580";
 
 const params = new URLSearchParams(window.location.search);
@@ -830,7 +838,6 @@ const ACTIVE_CONFIGS = allowedKeys
     ? HAZARD_CONFIGS.filter(cfg => allowedKeys.includes(cfg.key))
     : HAZARD_CONFIGS;
 
-// Sample placeholder content — replace with your full hazard text when ready
 const hazardGuidance = {
     bf: {
         heading: "Bushfire Prone Area — Sample Information",
@@ -1131,11 +1138,10 @@ function updateGuidanceSection(assessments) {
 }
 
 function hasArcadePayload(data) {
-    const hasAnyKey = Boolean(
+    return Boolean(
         data.bf || data.fh || data.er || data.inun || data.slr2050 || data.slr2100 ||
         data.ls || data.df0 || data.df12 || data.heat || data.wfe || data.sv
     );
-    return hasAnyKey;
 }
 
 function buildAssessmentsFromURL(data) {
@@ -1340,8 +1346,39 @@ require([
     "esri/layers/GraphicsLayer",
     "esri/Graphic",
     "esri/widgets/Legend",
-    "esri/geometry/geometryEngine"
-], function(WebMap, MapView, GraphicsLayer, Graphic, Legend, geometryEngine) {
+    "esri/geometry/geometryEngine",
+    "esri/portal/OAuthInfo",
+    "esri/identity/IdentityManager"
+], function(
+    WebMap,
+    MapView,
+    GraphicsLayer,
+    Graphic,
+    Legend,
+    geometryEngine,
+    OAuthInfo,
+    esriId
+) {
+    const oauthInfo = new OAuthInfo({
+        appId: OAUTH_APP_ID,
+        portalUrl: PORTAL_URL,
+        popup: false
+    });
+
+    esriId.registerOAuthInfos([oauthInfo]);
+
+    async function ensureAuthenticated() {
+        try {
+            return await esriId.checkSignInStatus(PORTAL_URL + "/sharing");
+        } catch (err) {
+            return await esriId.getCredential(PORTAL_URL + "/sharing");
+        }
+    }
+
+    window.signOutArcGIS = function() {
+        esriId.destroyCredentials();
+        window.location.reload();
+    };
 
     const webmap = new WebMap({
         portalItem: { id: WEBMAP_ID }
@@ -1887,6 +1924,9 @@ require([
     async function findProperty() {
         const banner = document.getElementById("summaryBanner");
         const areaEl = document.getElementById("parcelArea");
+        const contextWrapper = document.getElementById("contextWrapper");
+        const hazardGrid = document.getElementById("hazardGrid");
+
         updateGuidanceSection([]);
         toggleLegendBox(false);
 
@@ -1923,11 +1963,13 @@ require([
 
         const results = await cadastreLayer.queryFeatures(query);
 
-        if (!results.features.length) {
+        if (!results.features || !results.features.length) {
             areaEl.textContent = "Not available";
             banner.textContent = "Property not found in LIST Cadastre.";
-            document.getElementById("hazardGrid").innerHTML = "";
-            document.getElementById("contextWrapper").style.display = "none";
+            hazardGrid.innerHTML = "";
+            if (contextWrapper) contextWrapper.style.display = "none";
+            updateGuidanceSection([]);
+            toggleLegendBox(false);
             return;
         }
 
@@ -1973,6 +2015,7 @@ require([
     }
 
     const mapReady = (async function() {
+        await ensureAuthenticated();
         await view.when();
         await findProperty();
     })().catch(error => {
@@ -1985,12 +2028,12 @@ require([
         const buttons = document.querySelectorAll(".button");
         const printImage = document.getElementById("printMapImage");
 
-        try {
-            buttons.forEach(btn => {
-                btn.textContent = "Preparing map...";
-                btn.disabled = true;
-            });
+        buttons.forEach(btn => {
+            btn.textContent = "Preparing map...";
+            btn.disabled = true;
+        });
 
+        try {
             await mapReady;
             await view.when();
 
@@ -2009,19 +2052,15 @@ require([
                 printImage.onerror = reject;
             });
 
-            buttons.forEach(btn => {
-                btn.textContent = "PRINT / SAVE AS PDF";
-                btn.disabled = false;
-            });
-
             window.print();
         } catch (error) {
             console.error("Print error:", error);
+            alert("Unable to capture the map. Check the browser console.");
+        } finally {
             buttons.forEach(btn => {
                 btn.textContent = "PRINT / SAVE AS PDF";
                 btn.disabled = false;
             });
-            alert("Unable to capture the map. Check the browser console.");
         }
     };
 
