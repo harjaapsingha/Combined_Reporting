@@ -643,7 +643,7 @@ body {
 </div>
 
 <script>
-const OAUTH_APP_ID = "CFHX9iHIxbUaHh5w";
+const OAUTH_APP_ID = "CE0ZbRtQykE734Ev";
 const PORTAL_URL = "https://www.arcgis.com";
 const DEFAULT_WEBMAP_ID = "11a64cb3eb6f449fbdbf76afb8560580";
 
@@ -1367,11 +1367,13 @@ require([
 
     esriId.registerOAuthInfos([oauthInfo]);
 
-    async function ensureAuthenticated() {
+    async function restoreExistingSession() {
+        const portalSharingUrl = PORTAL_URL.replace(/\/+$/, "") + "/sharing";
         try {
-            return await esriId.checkSignInStatus(PORTAL_URL + "/sharing");
+            await esriId.checkSignInStatus(portalSharingUrl);
         } catch (err) {
-            return await esriId.getCredential(PORTAL_URL + "/sharing");
+            // Not signed in yet — public items load without forcing a redirect,
+            // and IdentityManager will prompt automatically only if a private item requires it.
         }
     }
 
@@ -1513,7 +1515,7 @@ require([
             query.spatialRelationship = "intersects";
             query.returnGeometry = Boolean(returnGeometry);
             if (returnGeometry) {
-                query.maxAllowableOffset = 0.5;
+                query.maxAllowableOffset = 2;
             }
             query.outFields = fields || ["OBJECTID"];
             query.num = maxFeatures;
@@ -1557,9 +1559,9 @@ require([
         query.inSpatialReference = cleanGeometry.spatialReference;
         query.outSpatialReference = cleanGeometry.spatialReference;
         query.spatialRelationship = "intersects";
-        query.returnGeometry = true;
+        query.returnGeometry = false;
         query.outFields = fields || ["OBJECTID"];
-        query.num = 10;
+        query.num = 5;
 
         const result = await withTimeout(
             layer.queryFeatures(query),
@@ -1568,17 +1570,6 @@ require([
         );
 
         const features = result.features || [];
-        for (const f of features) {
-            if (f.geometry) {
-                try {
-                    if (geometryEngine.contains(stripZM(f.geometry), centroidPoint)) {
-                        return f;
-                    }
-                } catch (e) {
-                    // Fallback to first intersecting feature
-                }
-            }
-        }
         return features.length ? features[0] : null;
     }
 
@@ -1643,6 +1634,48 @@ require([
         };
     }
 
+    async function computeSingleCoverage(item, parcelGeometry, parcelAreaSqM) {
+        const cfg = ACTIVE_CONFIGS.find(c => c.key === item.key);
+        const layer = findLayer(item.layerName);
+
+        if (!layer) {
+            item.coverageText = "Layer unavailable for area calculation";
+            return;
+        }
+
+        try {
+            const queryFields = item.key === "slr"
+                ? ["OBJECTID", "TR2050_RU", "TR2100_RU"]
+                : ["OBJECTID"];
+
+            let features = await queryIntersectingFeatures(
+                layer,
+                parcelGeometry,
+                queryFields,
+                true,
+                cfg ? cfg.timeoutMs : 8000
+            );
+
+            if (item.key === "slr") {
+                features = features.filter(f => {
+                    const a = (f && f.attributes) || {};
+                    return String(a.TR2050_RU || "").trim() === "2050" ||
+                           String(a.TR2100_RU || "").trim() === "2100";
+                });
+            }
+
+            const share = computeOverlayShare(parcelGeometry, parcelAreaSqM, features);
+            item.coverageText = share
+                ? share.text
+                : (cfg && cfg.timeoutFallbackText ? cfg.timeoutFallbackText : "Intersecting (polygon geometry not returned)");
+        } catch (err) {
+            console.warn("Coverage calculation skipped for " + item.title, err);
+            item.coverageText = cfg && cfg.timeoutFallbackText
+                ? cfg.timeoutFallbackText
+                : "Intersecting (area calculation unavailable)";
+        }
+    }
+
     async function enrichAssessmentsWithCoverage(assessments, parcelGeometry, parcelAreaSqM) {
         if (!parcelGeometry || parcelAreaSqM <= 0) {
             for (const item of assessments) {
@@ -1654,16 +1687,16 @@ require([
             return;
         }
 
-        for (const item of assessments) {
+        const tasks = assessments.map(async item => {
             const cfg = ACTIVE_CONFIGS.find(c => c.key === item.key);
             const layer = findLayer(item.layerName);
 
             if (item.evalType === "centroid") {
-                if (item.status && item.status !== "Not supplied") continue;
+                if (item.status && item.status !== "Not supplied") return;
                 if (!layer) {
                     item.status = "Unavailable";
                     item.detail = "Layer not found in Web Map";
-                    continue;
+                    return;
                 }
                 try {
                     const hit = await queryCentroidFeature(layer, parcelGeometry, cfg.fields, cfg.timeoutMs);
@@ -1686,37 +1719,15 @@ require([
                     item.status = "Unavailable";
                     item.detail = "Index lookup unavailable";
                 }
-                continue;
+                return;
             }
 
-            if (!item.flagged) continue;
-
-            if (!layer) {
-                item.coverageText = "Layer unavailable for area calculation";
-                continue;
+            if (item.flagged) {
+                await computeSingleCoverage(item, parcelGeometry, parcelAreaSqM);
             }
+        });
 
-            try {
-                const features = await queryIntersectingFeatures(
-                    layer,
-                    parcelGeometry,
-                    ["OBJECTID"],
-                    true,
-                    cfg ? cfg.timeoutMs : 8000
-                );
-
-                const share = computeOverlayShare(parcelGeometry, parcelAreaSqM, features);
-                item.coverageText = share
-                    ? share.text
-                    : (cfg && cfg.timeoutFallbackText ? cfg.timeoutFallbackText : "Intersecting (polygon geometry not returned)");
-            } catch (err) {
-                console.warn("Coverage calculation skipped for " + item.title, err);
-                item.coverageText = cfg && cfg.timeoutFallbackText
-                    ? cfg.timeoutFallbackText
-                    : "Intersecting (area calculation unavailable)";
-            }
-        }
-
+        await Promise.all(tasks);
         renderSummaryAndCards(assessments);
     }
 
@@ -1735,7 +1746,6 @@ require([
     async function runSpatialAssessment(geometry, parcelAreaSqM) {
         const hazardGrid = document.getElementById("hazardGrid");
         const banner = document.getElementById("summaryBanner");
-        const assessments = [];
 
         for (const cfg of HAZARD_CONFIGS) {
             const layer = findLayer(cfg.layerName);
@@ -1754,11 +1764,18 @@ require([
 
         highlightProperty(geometry);
 
-        for (const cfg of ACTIVE_CONFIGS) {
+        const zoomPromise = view.when().then(() =>
+            view.goTo({
+                target: geometry,
+                padding: { top: 55, bottom: 55, left: 55, right: 55 }
+            })
+        );
+
+        const assessments = await Promise.all(ACTIVE_CONFIGS.map(async cfg => {
             const layer = findLayer(cfg.layerName);
 
             if (!layer) {
-                assessments.push({
+                return {
                     key: cfg.key,
                     evalType: cfg.evalType,
                     layerName: cfg.layerName,
@@ -1768,8 +1785,7 @@ require([
                     coverageText: "",
                     flagged: false,
                     visible: false
-                });
-                continue;
+                };
             }
 
             try {
@@ -1790,7 +1806,7 @@ require([
                         }
                     }
 
-                    assessments.push({
+                    return {
                         key: cfg.key,
                         evalType: "centroid",
                         layerName: cfg.layerName,
@@ -1802,61 +1818,51 @@ require([
                         coverageText: "",
                         flagged: false,
                         visible: false
-                    });
-                    continue;
+                    };
                 }
 
                 const features = await queryIntersectingFeatures(
                     layer,
                     geometry,
                     cfg.fields,
-                    true,
+                    false,
                     cfg.timeoutMs
                 );
 
                 if (cfg.key === "slr") {
                     let has2050 = false;
                     let has2100 = false;
-                    const activeSlrFeatures = [];
 
                     for (const feature of features) {
                         const attrs = (feature && feature.attributes) || {};
                         const val2050 = String(attrs.TR2050_RU || "").trim();
                         const val2100 = String(attrs.TR2100_RU || "").trim();
-
                         if (val2050 === "2050") has2050 = true;
                         if (val2100 === "2100") has2100 = true;
-                        if (val2050 === "2050" || val2100 === "2100") {
-                            activeSlrFeatures.push(feature);
-                        }
                     }
 
                     const slrIntersects = has2050 || has2100;
                     layer.visible = slrIntersects;
-                    const share = slrIntersects
-                        ? computeOverlayShare(geometry, parcelAreaSqM, activeSlrFeatures)
-                        : null;
 
-                    assessments.push({
+                    return {
                         key: cfg.key,
                         evalType: "intersects",
                         layerName: cfg.layerName,
                         title: cfg.title,
                         status: slrIntersects ? "Yes" : "No",
                         detail: "2050: " + (has2050 ? "Yes" : "No") + " | 2100: " + (has2100 ? "Yes" : "No"),
-                        coverageText: share ? share.text : (slrIntersects ? cfg.timeoutFallbackText : ""),
+                        coverageText: slrIntersects ? "Calculating parcel share..." : "",
                         flagged: slrIntersects,
                         visible: slrIntersects
-                    });
-                } else if (cfg.key === "er" || cfg.key === "inun") {
+                    };
+                }
+
+                if (cfg.key === "er" || cfg.key === "inun") {
                     const intersects = features.length > 0;
                     layer.visible = intersects;
                     const bands = uniqueValues(features, "HAZARD_BAND");
-                    const share = intersects
-                        ? computeOverlayShare(geometry, parcelAreaSqM, features)
-                        : null;
 
-                    assessments.push({
+                    return {
                         key: cfg.key,
                         evalType: "intersects",
                         layerName: cfg.layerName,
@@ -1865,34 +1871,31 @@ require([
                         detail: intersects
                             ? (bands.length ? bands.join(", ") : features.length + " intersecting features")
                             : "No mapped classifications",
-                        coverageText: share ? share.text : (intersects ? cfg.timeoutFallbackText : ""),
+                        coverageText: intersects ? "Calculating parcel share..." : "",
                         flagged: intersects,
                         visible: intersects
-                    });
-                } else {
-                    const intersects = features.length > 0;
-                    layer.visible = intersects;
-                    const share = intersects
-                        ? computeOverlayShare(geometry, parcelAreaSqM, features)
-                        : null;
-
-                    assessments.push({
-                        key: cfg.key,
-                        evalType: "intersects",
-                        layerName: cfg.layerName,
-                        title: cfg.title,
-                        status: intersects ? "Yes" : "No",
-                        detail: intersects
-                            ? features.length + " intersecting features"
-                            : "No intersecting features",
-                        coverageText: share ? share.text : (intersects ? cfg.timeoutFallbackText : ""),
-                        flagged: intersects,
-                        visible: intersects
-                    });
+                    };
                 }
+
+                const intersects = features.length > 0;
+                layer.visible = intersects;
+
+                return {
+                    key: cfg.key,
+                    evalType: "intersects",
+                    layerName: cfg.layerName,
+                    title: cfg.title,
+                    status: intersects ? "Yes" : "No",
+                    detail: intersects
+                        ? features.length + " intersecting features"
+                        : "No intersecting features",
+                    coverageText: intersects ? "Calculating parcel share..." : "",
+                    flagged: intersects,
+                    visible: intersects
+                };
             } catch (error) {
                 console.warn("Assessment warning for " + cfg.title, error);
-                assessments.push({
+                return {
                     key: cfg.key,
                     evalType: cfg.evalType,
                     layerName: cfg.layerName,
@@ -1902,23 +1905,17 @@ require([
                     coverageText: "",
                     flagged: false,
                     visible: false
-                });
+                };
             }
-        }
+        }));
 
         renderSummaryAndCards(assessments);
         toggleLegendBox(assessments.some(a => a.visible));
 
-        await view.when();
-        await view.goTo({
-            target: geometry,
-            padding: {
-                top: 55,
-                bottom: 55,
-                left: 55,
-                right: 55
-            }
-        });
+        await Promise.all([
+            zoomPromise,
+            enrichAssessmentsWithCoverage(assessments, geometry, parcelAreaSqM)
+        ]);
     }
 
     async function findProperty() {
@@ -2015,13 +2012,14 @@ require([
     }
 
     const mapReady = (async function() {
-        await ensureAuthenticated();
+        await restoreExistingSession();
         await view.when();
         await findProperty();
     })().catch(error => {
         console.error("Report initialisation error:", error);
+        const msg = (error && error.message) ? error.message : "Unknown error";
         document.getElementById("summaryBanner").textContent =
-            "Unable to complete the property assessment. Check the browser console.";
+            "Unable to complete the property assessment: " + msg;
     });
 
     window.printReport = async function() {
