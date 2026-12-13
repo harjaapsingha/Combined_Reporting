@@ -1367,21 +1367,18 @@ require([
     OAuthInfo,
     esriId
 ) {
-    // OAuth is registered for manual sign-in/out; avoid automatic page-redirect sign-in on load
+    // Same-page OAuth flow: no automatic sign-in on load; uses current page redirect when Sign In is clicked
     const oauthInfo = new OAuthInfo({
         appId: OAUTH_APP_ID,
         portalUrl: PORTAL_URL,
-        popup: true
+        popup: false
     });
 
     esriId.registerOAuthInfos([oauthInfo]);
 
     window.signInArcGIS = async function() {
         try {
-            await esriId.getCredential(PORTAL_URL + "/sharing", {
-                oAuthPopupConfirmation: false
-            });
-            window.location.reload();
+            await esriId.getCredential(PORTAL_URL + "/sharing");
         } catch (err) {
             console.warn("ArcGIS sign-in cancelled or failed:", err);
         }
@@ -1976,6 +1973,37 @@ require([
         }
     }
 
+    async function hasActiveSession() {
+        try {
+            await esriId.checkSignInStatus(PORTAL_URL + "/sharing");
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function markCardsSignInRequired(assessments) {
+        return assessments.map(item => {
+            if (item.evalType === "centroid" && item.status && item.status !== "Not supplied") {
+                return item;
+            }
+            if (item.evalType === "intersects" && item.flagged) {
+                return {
+                    ...item,
+                    coverageText: "Sign in to calculate parcel share"
+                };
+            }
+            return {
+                ...item,
+                status: "Sign in required",
+                detail: "Private group WebMap — click Sign In",
+                coverageText: "",
+                flagged: false,
+                visible: false
+            };
+        });
+    }
+
     async function findProperty() {
         const banner = document.getElementById("summaryBanner");
         const areaEl = document.getElementById("parcelArea");
@@ -1989,6 +2017,35 @@ require([
             renderSummaryAndCards(initialFromUrl);
         }
 
+        const signedIn = await hasActiveSession();
+        if (!signedIn) {
+            areaEl.textContent = "Sign in required";
+            if (contextWrapper) contextWrapper.style.display = "none";
+
+            if (initialFromUrl) {
+                renderSummaryAndCards(markCardsSignInRequired(initialFromUrl));
+                banner.innerHTML =
+                    "Showing URL summary values. This WebMap is restricted to authorized groups — click <strong>Sign In</strong> to load the map and live spatial layers.";
+            } else {
+                renderSummaryAndCards(markCardsSignInRequired(
+                    ACTIVE_CONFIGS.map(cfg => ({
+                        key: cfg.key,
+                        evalType: cfg.evalType,
+                        layerName: cfg.layerName,
+                        title: cfg.title,
+                        status: "Sign in required",
+                        detail: "Private group WebMap — click Sign In",
+                        coverageText: "",
+                        flagged: false,
+                        visible: false
+                    }))
+                ));
+                banner.innerHTML =
+                    "This WebMap is shared privately with groups. Click <strong>Sign In</strong> above to access the map and run spatial assessment.";
+            }
+            return;
+        }
+
         if (!pid && !address) {
             areaEl.textContent = "Not available";
             if (!initialFromUrl) {
@@ -1999,6 +2056,7 @@ require([
 
         try {
             await webmap.load();
+            await view.when();
             configureLegendLayers();
 
             if (!webmap.layers.includes(highlightLayer)) {
@@ -2075,7 +2133,6 @@ require([
             highlightProperty(parcelGeometry);
 
             if (initialFromUrl) {
-                await view.when();
                 await view.goTo({
                     target: parcelGeometry,
                     padding: { top: 55, bottom: 55, left: 55, right: 55 }
@@ -2095,10 +2152,7 @@ require([
         }
     }
 
-    const mapReady = (async function() {
-        await view.when();
-        await findProperty();
-    })();
+    const mapReady = findProperty();
 
     window.printReport = async function() {
         const buttons = document.querySelectorAll(".button");
