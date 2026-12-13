@@ -558,6 +558,10 @@ body {
             View Full All-Hazards Property Report &#8599;
         </a>
 
+        <button type="button" id="signInBtn" class="full-report-link action-btn" onclick="signInArcGIS()">
+            Sign In
+        </button>
+
         <button type="button" id="signOutBtn" class="full-report-link action-btn" onclick="signOutArcGIS()">
             Sign Out
         </button>
@@ -1363,13 +1367,25 @@ require([
     OAuthInfo,
     esriId
 ) {
+    // OAuth is registered for manual sign-in/out; avoid automatic page-redirect sign-in on load
     const oauthInfo = new OAuthInfo({
         appId: OAUTH_APP_ID,
         portalUrl: PORTAL_URL,
-        popup: false
+        popup: true
     });
 
     esriId.registerOAuthInfos([oauthInfo]);
+
+    window.signInArcGIS = async function() {
+        try {
+            await esriId.getCredential(PORTAL_URL + "/sharing", {
+                oAuthPopupConfirmation: false
+            });
+            window.location.reload();
+        } catch (err) {
+            console.warn("ArcGIS sign-in cancelled or failed:", err);
+        }
+    };
 
     window.signOutArcGIS = function() {
         esriId.destroyCredentials();
@@ -1498,16 +1514,31 @@ require([
         }
     }
 
+    function isAuthError(err) {
+        const msg = String((err && (err.message || err.name)) || "").toLowerCase();
+        const code = err && (err.code || err.status);
+        return code === 401 || code === 403 || msg.includes("401") || msg.includes("403") || msg.includes("token") || msg.includes("credential");
+    }
+
+    async function safeLoadLayer(layer, timeoutMs, label) {
+        if (!layer || typeof layer.load !== "function") return;
+        try {
+            await withTimeout(layer.load(), timeoutMs, label);
+        } catch (err) {
+            if (isAuthError(err)) {
+                throw new Error("Sign in required for restricted layer");
+            }
+            throw err;
+        }
+    }
+
     async function queryIntersectingFeatures(layer, geometry, fields, returnGeometry, timeoutMs) {
         if (!layer || typeof layer.createQuery !== "function" || typeof layer.queryFeatures !== "function") {
             return [];
         }
 
         const limitMs = timeoutMs || 8000;
-
-        if (typeof layer.load === "function") {
-            await withTimeout(layer.load(), limitMs, layer.title + " load");
-        }
+        await safeLoadLayer(layer, limitMs, layer.title + " load");
 
         const cleanGeometry = stripZM(geometry);
         const maxFeatures = returnGeometry ? 50 : 200;
@@ -1535,13 +1566,23 @@ require([
             );
             return result.features || [];
         } catch (layerQueryErr) {
+            if (isAuthError(layerQueryErr)) {
+                throw new Error("Sign in required for restricted layer");
+            }
             if (!cleanGeometry.extent) return [];
-            const extentResult = await withTimeout(
-                layer.queryFeatures(buildQuery(cleanGeometry.extent)),
-                limitMs,
-                layer.title + " extent query"
-            );
-            return extentResult.features || [];
+            try {
+                const extentResult = await withTimeout(
+                    layer.queryFeatures(buildQuery(cleanGeometry.extent)),
+                    limitMs,
+                    layer.title + " extent query"
+                );
+                return extentResult.features || [];
+            } catch (extentErr) {
+                if (isAuthError(extentErr)) {
+                    throw new Error("Sign in required for restricted layer");
+                }
+                throw extentErr;
+            }
         }
     }
 
@@ -1551,9 +1592,7 @@ require([
         }
 
         const limitMs = timeoutMs || 8000;
-        if (typeof layer.load === "function") {
-            await withTimeout(layer.load(), limitMs, layer.title + " load");
-        }
+        await safeLoadLayer(layer, limitMs, layer.title + " load");
 
         const cleanGeometry = stripZM(geometry);
         const centroidPoint = cleanGeometry.extent ? cleanGeometry.extent.center : null;
@@ -1568,14 +1607,20 @@ require([
         query.outFields = fields || ["OBJECTID"];
         query.num = 5;
 
-        const result = await withTimeout(
-            layer.queryFeatures(query),
-            limitMs,
-            layer.title + " centroid query"
-        );
-
-        const features = result.features || [];
-        return features.length ? features[0] : null;
+        try {
+            const result = await withTimeout(
+                layer.queryFeatures(query),
+                limitMs,
+                layer.title + " centroid query"
+            );
+            const features = result.features || [];
+            return features.length ? features[0] : null;
+        } catch (err) {
+            if (isAuthError(err)) {
+                throw new Error("Sign in required for restricted layer");
+            }
+            throw err;
+        }
     }
 
     function computeOverlayShare(parcelGeometry, parcelAreaSqM, features) {
@@ -1722,7 +1767,7 @@ require([
                         : classifySocialVulnerability(item.status);
                 } catch (err) {
                     item.status = "Unavailable";
-                    item.detail = "Index lookup unavailable";
+                    item.detail = err && err.message ? err.message : "Index lookup unavailable";
                 }
                 return;
             }
@@ -1973,7 +2018,7 @@ require([
                 return;
             }
 
-            await cadastreLayer.load();
+            await safeLoadLayer(cadastreLayer, 10000, "Cadastre load");
 
             const query = cadastreLayer.createQuery();
             query.returnGeometry = true;
@@ -2043,7 +2088,9 @@ require([
             console.warn("Map/cadastre enrichment skipped:", err);
             areaEl.textContent = "Not available";
             if (!initialFromUrl) {
-                banner.textContent = "Unable to complete spatial assessment for this property.";
+                banner.textContent = isAuthError(err)
+                    ? "Sign in required to access restricted map or parcel data. Use the Sign In button above."
+                    : "Unable to complete spatial assessment for this property.";
             }
         }
     }
