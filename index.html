@@ -519,9 +519,13 @@ body {
 
     .section,
     .header,
-    .hazard-card,
     .legend-box,
     .footer {
+        break-inside: avoid;
+    }
+
+    .guidance-item,
+    .hazard-card {
         break-inside: avoid;
     }
 
@@ -1367,16 +1371,6 @@ require([
 
     esriId.registerOAuthInfos([oauthInfo]);
 
-    async function restoreExistingSession() {
-        const portalSharingUrl = PORTAL_URL.replace(/\/+$/, "") + "/sharing";
-        try {
-            await esriId.checkSignInStatus(portalSharingUrl);
-        } catch (err) {
-            // Not signed in yet — public items load without forcing a redirect,
-            // and IdentityManager will prompt automatically only if a private item requires it.
-        }
-    }
-
     window.signOutArcGIS = function() {
         esriId.destroyCredentials();
         window.location.reload();
@@ -1401,16 +1395,27 @@ require([
         respectLayerVisibility: true
     });
 
+    function getAllLayersFlat() {
+        if (!webmap || !webmap.allLayers) return [];
+        return typeof webmap.allLayers.toArray === "function"
+            ? webmap.allLayers.toArray()
+            : Array.from(webmap.allLayers);
+    }
+
     function findLayer(layerName) {
         const target = String(layerName || "").trim().toLowerCase();
-        return webmap.allLayers.find(layer =>
+        return getAllLayersFlat().find(layer =>
             String(layer.title || "").trim().toLowerCase() === target
         );
     }
 
     function findCadastre() {
-        return webmap.allLayers.find(layer =>
-            String(layer.title || "").toLowerCase().includes("cadastre")
+        const layers = getAllLayersFlat();
+        return (
+            layers.find(layer => String(layer.title || "").toLowerCase().includes("cadastre")) ||
+            layers.find(layer => String(layer.title || "").toLowerCase().includes("parcel")) ||
+            layers.find(layer => String(layer.title || "").toLowerCase().includes("property")) ||
+            null
         );
     }
 
@@ -1918,109 +1923,135 @@ require([
         ]);
     }
 
+    async function waitForMapIdle(maxWaitMs = 6000) {
+        await view.when();
+        const start = Date.now();
+        while (view.updating && (Date.now() - start) < maxWaitMs) {
+            await new Promise(resolve => setTimeout(resolve, 150));
+        }
+    }
+
     async function findProperty() {
         const banner = document.getElementById("summaryBanner");
         const areaEl = document.getElementById("parcelArea");
         const contextWrapper = document.getElementById("contextWrapper");
-        const hazardGrid = document.getElementById("hazardGrid");
 
         updateGuidanceSection([]);
         toggleLegendBox(false);
 
+        const initialFromUrl = hasArcadePayload(urlHazards) ? buildAssessmentsFromURL(urlHazards) : null;
+        if (initialFromUrl) {
+            renderSummaryAndCards(initialFromUrl);
+        }
+
         if (!pid && !address) {
             areaEl.textContent = "Not available";
-            banner.textContent = "No property PID or address was supplied.";
-            return;
-        }
-
-        await webmap.load();
-        configureLegendLayers();
-
-        if (!webmap.layers.includes(highlightLayer)) {
-            webmap.add(highlightLayer);
-        }
-
-        const cadastreLayer = findCadastre();
-        if (!cadastreLayer) {
-            throw new Error("LIST Cadastre layer could not be found in Web Map.");
-        }
-
-        await cadastreLayer.load();
-
-        const query = cadastreLayer.createQuery();
-        query.returnGeometry = true;
-        query.outFields = ["*"];
-        query.num = 10;
-
-        if (pid) {
-            query.where = "PID = '" + pid.replace(/'/g, "''") + "'";
-        } else {
-            query.where = "PROPERTY_ADDRESS = '" + address.replace(/'/g, "''") + "'";
-        }
-
-        const results = await cadastreLayer.queryFeatures(query);
-
-        if (!results.features || !results.features.length) {
-            areaEl.textContent = "Not available";
-            banner.textContent = "Property not found in LIST Cadastre.";
-            hazardGrid.innerHTML = "";
-            if (contextWrapper) contextWrapper.style.display = "none";
-            updateGuidanceSection([]);
-            toggleLegendBox(false);
-            return;
-        }
-
-        const property = results.features[0];
-        const attrs = (property && property.attributes) || {};
-
-        if (!pid && attrs.PID != null && String(attrs.PID).trim() !== "") {
-            document.getElementById("pid").textContent = String(attrs.PID).trim();
-        }
-        if (!address) {
-            const resolvedAddress = attrs.PROPERTY_ADDRESS || attrs.ADDRESS || "";
-            if (String(resolvedAddress).trim() !== "") {
-                document.getElementById("address").textContent = String(resolvedAddress).trim();
+            if (!initialFromUrl) {
+                banner.textContent = "No property PID or address was supplied.";
             }
+            return;
         }
 
-        const parcelGeometry = property.geometry;
-        const parcelAreaSqM = computeAreaSqMeters(parcelGeometry);
-        areaEl.textContent = parcelAreaSqM > 0 ? formatArea(parcelAreaSqM) : "Not available";
+        try {
+            await webmap.load();
+            configureLegendLayers();
 
-        highlightProperty(parcelGeometry);
+            if (!webmap.layers.includes(highlightLayer)) {
+                webmap.add(highlightLayer);
+            }
 
-        if (hasArcadePayload(urlHazards)) {
-            const urlAssessments = buildAssessmentsFromURL(urlHazards);
-            renderSummaryAndCards(urlAssessments);
-            applyLayerVisibilityFromAssessments(urlAssessments);
+            if (initialFromUrl) {
+                applyLayerVisibilityFromAssessments(initialFromUrl);
+            }
 
-            await view.when();
-            await view.goTo({
-                target: parcelGeometry,
-                padding: {
-                    top: 55,
-                    bottom: 55,
-                    left: 55,
-                    right: 55
+            const cadastreLayer = findCadastre();
+            if (!cadastreLayer) {
+                areaEl.textContent = "Not available";
+                if (!initialFromUrl) {
+                    banner.textContent = "Cadastre layer not found in this map.";
                 }
-            });
+                return;
+            }
 
-            await enrichAssessmentsWithCoverage(urlAssessments, parcelGeometry, parcelAreaSqM);
-        } else {
-            await runSpatialAssessment(parcelGeometry, parcelAreaSqM);
+            await cadastreLayer.load();
+
+            const query = cadastreLayer.createQuery();
+            query.returnGeometry = true;
+            query.outFields = ["*"];
+            query.num = 10;
+
+            if (pid) {
+                const escapedPid = pid.replace(/'/g, "''");
+                query.where = isNaN(Number(pid))
+                    ? "PID = '" + escapedPid + "'"
+                    : "(PID = '" + escapedPid + "' OR PID = " + Number(pid) + ")";
+            } else {
+                const escapedAddr = address.replace(/'/g, "''").toUpperCase();
+                query.where = "UPPER(PROPERTY_ADDRESS) = '" + escapedAddr + "'";
+            }
+
+            let results = await cadastreLayer.queryFeatures(query);
+
+            if ((!results.features || !results.features.length) && !pid && address) {
+                const fallbackQuery = cadastreLayer.createQuery();
+                fallbackQuery.returnGeometry = true;
+                fallbackQuery.outFields = ["*"];
+                fallbackQuery.num = 10;
+                fallbackQuery.where = "UPPER(ADDRESS) = '" + address.replace(/'/g, "''").toUpperCase() + "'";
+                results = await cadastreLayer.queryFeatures(fallbackQuery);
+            }
+
+            if (!results.features || !results.features.length) {
+                areaEl.textContent = "Not available";
+                if (!initialFromUrl) {
+                    banner.textContent = "Property not found in Cadastre layer.";
+                    if (contextWrapper) contextWrapper.style.display = "none";
+                }
+                return;
+            }
+
+            const property = results.features[0];
+            const attrs = (property && property.attributes) || {};
+
+            if (!pid && attrs.PID != null && String(attrs.PID).trim() !== "") {
+                document.getElementById("pid").textContent = String(attrs.PID).trim();
+            }
+            if (!address) {
+                const resolvedAddress = attrs.PROPERTY_ADDRESS || attrs.ADDRESS || "";
+                if (String(resolvedAddress).trim() !== "") {
+                    document.getElementById("address").textContent = String(resolvedAddress).trim();
+                }
+            }
+
+            const parcelGeometry = property.geometry;
+            const parcelAreaSqM = computeAreaSqMeters(parcelGeometry);
+            areaEl.textContent = parcelAreaSqM > 0 ? formatArea(parcelAreaSqM) : "Not available";
+
+            highlightProperty(parcelGeometry);
+
+            if (initialFromUrl) {
+                await view.when();
+                await view.goTo({
+                    target: parcelGeometry,
+                    padding: { top: 55, bottom: 55, left: 55, right: 55 }
+                });
+                await enrichAssessmentsWithCoverage(initialFromUrl, parcelGeometry, parcelAreaSqM);
+            } else {
+                await runSpatialAssessment(parcelGeometry, parcelAreaSqM);
+            }
+        } catch (err) {
+            console.warn("Map/cadastre enrichment skipped:", err);
+            areaEl.textContent = "Not available";
+            if (!initialFromUrl) {
+                banner.textContent = "Unable to complete spatial assessment for this property.";
+            }
         }
     }
 
     const mapReady = (async function() {
-        await restoreExistingSession();
         await view.when();
         await findProperty();
-    })().catch(error => {
-        console.error("Report initialisation error:", error);
-        const msg = (error && error.message) ? error.message : "Unknown error";
-        document.getElementById("summaryBanner").textContent =
-            "Unable to complete the property assessment: " + msg;
-    });
+    })();
 
     window.printReport = async function() {
         const buttons = document.querySelectorAll(".button");
@@ -2033,7 +2064,7 @@ require([
 
         try {
             await mapReady;
-            await view.when();
+            await waitForMapIdle(6000);
 
             const screenshot = await view.takeScreenshot({
                 format: "png"
