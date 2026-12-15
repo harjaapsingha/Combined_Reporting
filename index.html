@@ -2000,6 +2000,7 @@ require([
         const tasks = assessments.map(async item => {
             const cfg = ACTIVE_CONFIGS.find(c => c.key === item.key);
             const layer = findLayer(item.layerName);
+            if (!cfg || !layer) return;
 
             if (item.evalType === "centroid") {
                 if (item.status && item.status !== "Not supplied") return;
@@ -2086,17 +2087,7 @@ require([
             const layer = findLayer(cfg.layerName);
 
             if (!layer) {
-                return {
-                    key: cfg.key,
-                    evalType: cfg.evalType,
-                    layerName: cfg.layerName,
-                    title: cfg.title,
-                    status: "Unavailable",
-                    detail: "Layer not found in Web Map",
-                    coverageText: "",
-                    flagged: false,
-                    visible: false
-                };
+                return null;
             }
 
             try {
@@ -2204,7 +2195,7 @@ require([
                     flagged: intersects,
                     visible: intersects
                 };
-            } catch (error) {
+            } } catch (error) {
                 console.warn("Assessment warning for " + cfg.title, error);
                 return {
                     key: cfg.key,
@@ -2218,8 +2209,9 @@ require([
                     visible: false
                 };
             }
-        }));
+        }))).filter(Boolean);
 
+        renderSummaryAndCards(assessments);
         renderSummaryAndCards(assessments);
         toggleLegendBox(shouldShowLegend(assessments));
 
