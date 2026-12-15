@@ -932,7 +932,6 @@ if (allowedKeys) {
     fullUrl.searchParams.delete("categories");
     fullUrl.searchParams.delete("webmapId");
 
-    // Strip stale hazard/index query params so the full report runs a fresh spatial check
     [
         "bf", "fh", "er", "erBands", "inun", "inunBands",
         "slr2050", "slr2100", "ls", "df0", "df12", "heat", "wfe", "sv"
@@ -1564,7 +1563,6 @@ function shouldShowLegend(assessments) {
         return Array.isArray(assessments) && assessments.some(item => Boolean(item.visible));
     }
 
-    // All Hazards report: show legend only when Bushfire Prone Area or Fire History intersects
     const bfFlagged = Array.isArray(assessments) && assessments.some(item => item.key === "bf" && item.flagged);
     const fhFlagged = Array.isArray(assessments) && assessments.some(item => item.key === "fh" && item.flagged);
     return bfFlagged || fhFlagged;
@@ -2004,11 +2002,6 @@ require([
 
             if (item.evalType === "centroid") {
                 if (item.status && item.status !== "Not supplied") return;
-                if (!layer) {
-                    item.status = "Unavailable";
-                    item.detail = "Layer not found in Web Map";
-                    return;
-                }
                 try {
                     const hit = await queryCentroidFeature(layer, parcelGeometry, cfg.fields, cfg.timeoutMs);
                     const attrs = (hit && hit.attributes) || {};
@@ -2083,7 +2076,7 @@ require([
             })
         );
 
-        const assessments = await Promise.all(ACTIVE_CONFIGS.map(async cfg => {
+        const assessments = (await Promise.all(ACTIVE_CONFIGS.map(async cfg => {
             const layer = findLayer(cfg.layerName);
 
             if (!layer) {
@@ -2195,7 +2188,7 @@ require([
                     flagged: intersects,
                     visible: intersects
                 };
-            } } catch (error) {
+            } catch (error) {
                 console.warn("Assessment warning for " + cfg.title, error);
                 return {
                     key: cfg.key,
@@ -2211,7 +2204,6 @@ require([
             }
         }))).filter(Boolean);
 
-        renderSummaryAndCards(assessments);
         renderSummaryAndCards(assessments);
         toggleLegendBox(shouldShowLegend(assessments));
 
