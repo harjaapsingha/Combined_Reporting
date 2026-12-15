@@ -20,7 +20,2477 @@
     --index-bg: #F3EEF9;
     --ok: #536B85;
     --ok-bg: #EDF2F7;
+    --light-blue: #EDF4F7;<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Safer Hobart Property Intelligence Report</title>
+
+<link rel="stylesheet" href="https://js.arcgis.com/4.32/esri/themes/light/main.css">
+<script src="https://js.arcgis.com/4.32/"></script>
+
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+
+:root {
+    --blue: #155B78;
+    --dark-blue: #10465F;
+    --alert: #984B38;
+    --alert-bg: #F9EAE4;
+    --index: #493568;
+    --index-bg: #F3EEF9;
+    --ok: #536B85;
+    --ok-bg: #EDF2F7;
     --light-blue: #EDF4F7;
+    --border: #DCE6E9;
+    --text: #263943;
+    --muted: #71818A;
+    --btn-pink: #E91E63;
+    --btn-pink-hover: #C2185B;
+}
+
+body {
+    margin: 0;
+    padding: 30px 15px;
+    background: #EEF2F4;
+    font-family: Arial, sans-serif;
+    color: var(--text);
+}
+
+.report {
+    max-width: 850px;
+    margin: auto;
+    background: white;
+    padding: 40px;
+    border-radius: 10px;
+    box-shadow: 0 3px 20px #00000012;
+}
+
+.header {
+    background: linear-gradient(120deg, var(--dark-blue), var(--blue));
+    color: white;
+    padding: 25px 28px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.header h1 {
+    margin: 0 0 8px;
+    font-size: 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.header p {
+    margin: 0;
+    font-size: 11px;
+    letter-spacing: 1px;
+}
+
+.header-logo {
+    background: white;
+    padding: 8px;
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+.header-logo img {
+    display: block;
+    width: 125px;
+    max-height: 65px;
+    object-fit: contain;
+}
+
+.action-bar {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.full-report-link {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: bold;
+    color: var(--blue);
+    background: var(--light-blue);
+    border: 1px solid var(--border);
+    padding: 9px 14px;
+    border-radius: 6px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.full-report-link.visible,
+.full-report-link.action-btn {
+    display: inline-flex;
+}
+
+.full-report-link:hover {
+    background: #dfedf2;
+    color: var(--dark-blue);
+}
+
+.action-bar .button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0;
+    padding: 10px 18px;
+    font-size: 13px;
+}
+
+.section {
+    margin-top: 20px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.section h2 {
+    margin: 0 0 15px;
+    font-size: 15px;
+    color: var(--blue);
+    border-bottom: 2px solid var(--light-blue);
+    padding-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.svg-icon {
+    flex-shrink: 0;
+    display: inline-block;
+    vertical-align: middle;
+}
+
+.intro-section {
+    background: var(--light-blue);
+    border-left: 4px solid var(--blue);
+    display: flex;
+    align-items: center;
+    gap: 22px;
+}
+
+.intro-content {
+    flex: 1;
+}
+
+.intro-content h2 {
+    border-bottom-color: var(--border);
+}
+
+.intro-content p {
+    margin: 0 0 10px;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.intro-content p:last-child {
+    margin-bottom: 0;
+}
+
+.intro-content a {
+    color: var(--blue);
+    font-weight: bold;
+    text-decoration: underline;
+}
+
+.intro-content a:hover {
+    color: var(--dark-blue);
+}
+
+.intro-image {
+    flex-shrink: 0;
+    width: 210px;
+}
+
+.intro-image img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+    object-fit: cover;
+    border: 1px solid var(--border);
+    background: white;
+}
+
+.property-grid {
+    display: grid;
+    grid-template-columns: 1fr 2fr 1fr;
+    gap: 16px;
+}
+
+.property-grid .label {
+    margin-top: 0;
+}
+
+.summary-banner {
+    background: var(--light-blue);
+    border-left: 4px solid var(--dark-blue);
+    padding: 14px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--dark-blue);
+    margin-bottom: 16px;
+    line-height: 1.5;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.mode-badge {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: bold;
+    border-radius: 4px;
+    background: white;
+    border: 1px solid var(--border);
+    color: var(--blue);
+}
+
+.spinner {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid rgba(16, 70, 95, 0.2);
+    border-top-color: var(--dark-blue);
+    border-radius: 50%;
+    animation: spin 0.75s linear infinite;
+    vertical-align: -2px;
+    margin-right: 4px;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes pulseShimmer {
+    0% { opacity: 1; }
+    50% { opacity: 0.55; }
+    100% { opacity: 1; }
+}
+
+.grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.hazard-card {
+    background: var(--ok-bg);
+    border: 1px solid rgba(21, 91, 120, 0.08);
+    border-left: 4px solid var(--ok);
+    border-radius: 6px;
+    padding: 12px 14px;
+    transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.hazard-card:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(16, 70, 95, 0.07);
+}
+
+.hazard-card.evaluating {
+    animation: pulseShimmer 1.4s ease-in-out infinite;
+}
+
+.hazard-card.flagged {
+    background: var(--alert-bg);
+    border-left-color: var(--alert);
+}
+
+.hazard-card.index-card {
+    background: var(--index-bg);
+    border-left-color: var(--index);
+}
+
+.hazard-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.hazard-card-title {
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.hazard-card-status {
+    font-size: 14px;
+    font-weight: bold;
+    color: var(--ok);
+    margin-top: 4px;
+    font-variant-numeric: tabular-nums;
+}
+
+.hazard-card.flagged .hazard-card-status {
+    color: var(--alert);
+}
+
+.hazard-card.index-card .hazard-card-status {
+    color: var(--index);
+}
+
+.hazard-card-detail {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+}
+
+.hazard-card-coverage {
+    font-size: 11px;
+    font-weight: bold;
+    color: var(--text);
+    margin-top: 5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.sub-section-title {
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--dark-blue);
+    letter-spacing: .4px;
+    margin: 18px 0 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.guidance-item {
+    background: var(--alert-bg);
+    border-left: 4px solid var(--alert);
+    border-radius: 6px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+}
+
+.guidance-item:last-child {
+    margin-bottom: 0;
+}
+
+.guidance-item-title {
+    font-size: 14px;
+    font-weight: bold;
+    color: var(--alert);
+    margin: 0 0 8px;
+    break-after: avoid;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.guidance-item p {
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: var(--text);
+    margin: 0 0 8px;
+}
+
+.guidance-item-subheading {
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--dark-blue);
+    margin: 10px 0 4px;
+    break-after: avoid;
+}
+
+.guidance-item ul {
+    margin: 4px 0 10px;
+    padding-left: 18px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--text);
+}
+
+.guidance-item li {
+    margin-bottom: 4px;
+}
+
+.guidance-item-link {
+    margin-top: 8px;
+}
+
+.guidance-item a {
+    color: var(--blue);
+    font-weight: bold;
+    font-size: 12.5px;
+    text-decoration: underline;
+}
+
+.guidance-item a:hover {
+    color: var(--dark-blue);
+}
+
+.label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 12px;
+    letter-spacing: .4px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.value {
+    font-weight: bold;
+    margin-top: 4px;
+    color: var(--dark-blue);
+    font-variant-numeric: tabular-nums;
+}
+
+.button {
+    display: block;
+    margin: 25px auto;
+    padding: 14px 25px;
+    border: none;
+    border-radius: 6px;
+    background: var(--btn-pink);
+    color: white;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.button:hover {
+    background: var(--btn-pink-hover);
+}
+
+.button:disabled {
+    opacity: .65;
+    cursor: wait;
+}
+
+#map {
+    width: 100%;
+    height: 430px;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+#printMapImage {
+    display: none;
+    width: 100%;
+    height: 430px;
+    object-fit: contain;
+    border-radius: 6px;
+}
+
+.legend-box {
+    display: none;
+    margin-top: 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: white;
+    transition: opacity 0.25s ease;
+}
+
+.legend-box.visible {
+    display: block;
+}
+
+.legend-box-title {
+    font-size: 11px;
+    font-weight: bold;
+    color: var(--blue);
+    letter-spacing: .4px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.legend-box .esri-legend {
+    width: 100%;
+    max-height: none;
+    background: transparent;
+    font-family: Arial, sans-serif;
+}
+
+.legend-box .esri-legend__service-label {
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--dark-blue);
+}
+
+.legend-box .esri-legend__layer-cell--info {
+    font-size: 11.5px;
+    color: var(--text);
+}
+
+.footer {
+    margin-top: 35px;
+    padding-top: 15px;
+    border-top: 2px solid var(--border);
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.footer a {
+    color: var(--muted);
+    text-decoration: none;
+}
+
+.footer a:hover {
+    text-decoration: underline;
+}
+
+.footer-logo {
+    background: white;
+    padding: 6px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+}
+
+.footer-logo img {
+    display: block;
+    width: 110px;
+    max-height: 55px;
+    object-fit: contain;
+}
+
+@media (max-width: 650px) {
+    .grid-2,
+    .property-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .intro-section {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .intro-image {
+        width: 100%;
+    }
+
+    .footer {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .report {
+        padding: 20px;
+    }
+}
+
+@media print {
+    @page {
+        size: A4;
+        margin: 14mm 12mm 12mm 12mm;
+    }
+
+    body {
+        background: white;
+        padding: 0;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .report {
+        box-shadow: none;
+        max-width: none;
+        padding: 10px;
+        margin: 0;
+        border-radius: 0;
+    }
+
+    .action-bar,
+    .button,
+    .esri-ui,
+    #map,
+    .spinner {
+        display: none !important;
+    }
+
+    .hazard-card {
+        transform: none !important;
+        box-shadow: none !important;
+        animation: none !important;
+    }
+
+    .header-logo,
+    .footer-logo {
+        display: block !important;
+    }
+
+    #printMapImage {
+        display: block !important;
+        width: 100%;
+        height: 430px;
+        object-fit: contain;
+    }
+
+    .legend-box.visible {
+        display: block !important;
+    }
+
+    .section,
+    .header,
+    .legend-box,
+    .footer {
+        break-inside: avoid;
+    }
+
+    .guidance-item,
+    .hazard-card {
+        break-inside: avoid;
+    }
+
+    img {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="report">
+
+    <div class="header">
+        <div>
+            <h1 id="reportTitle">
+                <svg class="svg-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+                <span>Safer Hobart Property Intelligence Report</span>
+            </h1>
+            <p id="reportSubtitle">CITY OF HOBART | MASTER PROPERTY HAZARD ASSESSMENT</p>
+        </div>
+
+        <div class="header-logo">
+            <img src="City%20of%20Hobart%20logo%20-%20Colour.png"
+                 alt="City of Hobart logo">
+        </div>
+    </div>
+
+    <div class="action-bar">
+        <a id="fullReportLink" class="full-report-link" href="#">
+            <svg class="svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                <polyline points="15 3 21 3 21 9"/>
+                <line x1="10" y1="14" x2="21" y2="3"/>
+            </svg>
+            <span>View Full All-Hazards Property Report</span>
+        </a>
+
+        <button type="button" id="signInBtn" class="full-report-link action-btn" onclick="signInArcGIS()">
+            <svg class="svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+                <polyline points="10 17 15 12 10 7"/>
+                <line x1="15" y1="12" x2="3" y2="12"/>
+            </svg>
+            <span>Sign In</span>
+        </button>
+
+        <button type="button" id="signOutBtn" class="full-report-link action-btn" onclick="signOutArcGIS()">
+            <svg class="svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                <polyline points="16 17 21 12 16 7"/>
+                <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+            <span>Sign Out</span>
+        </button>
+
+        <button type="button" class="button" onclick="printReport()">
+            <svg class="svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 6 2 18 2 18 9"/>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                <rect x="6" y="14" width="12" height="8"/>
+            </svg>
+            <span>PRINT / SAVE AS PDF</span>
+        </button>
+    </div>
+
+    <div class="section intro-section">
+        <div class="intro-content">
+            <h2>
+                <svg class="svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                    <polyline points="9 22 9 12 15 12 15 22"/>
+                </svg>
+                <span>RESILIENT HOBART — STRONGER STREETS, SAFER HOMES</span>
+            </h2>
+            <p>
+                When severe weather, floods, or bushfires strike, the most resilient communities are the ones that prepared together beforehand. Do not wait for an emergency to figure out your plan.
+            </p>
+            <p>
+                <strong>Resilient Hobart</strong> empowers locals to be champions for a safer, more connected city—whether that is checking in with neighbours, preparing your property, or backing local initiatives. Take the next step today: <strong>Get Connected</strong>, <strong>Get Ready</strong>, and <strong>Get Active</strong>, and visit <a href="https://www.hobartcity.com.au/Services/Community-programs/Resilient-Hobart" target="_blank" rel="noopener noreferrer">Resilient Hobart — City of Hobart</a> for local programs, resources, and newsletter updates.
+            </p>
+        </div>
+
+        <div class="intro-image">
+            <img src="Resilient%20Hobart.png"
+                 alt="Resilient Hobart community program">
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>
+            <svg class="svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+            </svg>
+            <span>01 — PROPERTY INFORMATION</span>
+        </h2>
+
+        <div class="property-grid">
+            <div>
+                <div class="label">
+                    <svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="4" y1="9" x2="20" y2="9"/>
+                        <line x1="4" y1="15" x2="20" y2="15"/>
+                        <line x1="10" y1="3" x2="8" y2="21"/>
+                        <line x1="16" y1="3" x2="14" y2="21"/>
+                    </svg>
+                    <span>PROPERTY PID</span>
+                </div>
+                <div class="value" id="pid">Loading...</div>
+            </div>
+
+            <div>
+                <div class="label">
+                    <svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                    </svg>
+                    <span>PROPERTY ADDRESS</span>
+                </div>
+                <div class="value" id="address">Loading...</div>
+            </div>
+
+            <div>
+                <div class="label">
+                    <svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="3" width="18" height="18" rx="2"/>
+                        <path d="M3 9h18M9 21V9"/>
+                    </svg>
+                    <span>PARCEL AREA</span>
+                </div>
+                <div class="value" id="parcelArea">Calculating...</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>
+            <svg class="svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/>
+                <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            <span>02 — HAZARD &amp; EXPOSURE ASSESSMENT SUMMARY</span>
+        </h2>
+
+        <div class="summary-banner" id="summaryBanner">
+            <span class="spinner"></span>Running spatial assessment...
+        </div>
+
+        <div class="grid-2" id="hazardGrid"></div>
+
+        <div id="contextWrapper" style="display: none;">
+            <div class="sub-section-title">
+                <svg class="svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="20" x2="18" y2="10"/>
+                    <line x1="12" y1="20" x2="12" y2="4"/>
+                    <line x1="6" y1="20" x2="6" y2="14"/>
+                </svg>
+                <span>SA1 EXPOSURE &amp; VULNERABILITY CONTEXT</span>
+            </div>
+            <div class="grid-2" id="contextGrid"></div>
+        </div>
+    </div>
+
+    <div class="section" id="guidanceSection" style="display: none;">
+        <h2>
+            <svg class="svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="16" x2="12" y2="12"/>
+                <line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+            <span>03 — RELEVANT HAZARD INFORMATION</span>
+        </h2>
+        <div id="guidanceList"></div>
+    </div>
+
+    <div class="section">
+        <h2>
+            <svg class="svg-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
+                <line x1="8" y1="2" x2="8" y2="18"/>
+                <line x1="16" y1="6" x2="16" y2="22"/>
+            </svg>
+            <span>04 — PROPERTY LOCATION AND HAZARD MAP</span>
+        </h2>
+
+        <div id="map"></div>
+
+        <img id="printMapImage" alt="Property hazard map">
+
+        <div id="legendBox" class="legend-box">
+            <div class="legend-box-title">
+                <svg class="svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+                    <polyline points="2 17 12 22 22 17"/>
+                    <polyline points="2 12 12 17 22 12"/>
+                </svg>
+                <span>ACTIVE LAYER LEGEND</span>
+            </div>
+            <div id="legendContainer"></div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <div>
+            SAFER HOBART | <a href="https://www.climatereadyhobart.com.au/" target="_blank" rel="noopener noreferrer">https://www.climatereadyhobart.com.au/</a>
+            <br><br>
+            This report is intended as an informational property assessment.
+            Refer to original datasets and relevant authorities for verification.
+        </div>
+
+        <div class="footer-logo">
+            <img src="Climate%20Ready%20Hobart%20Logo.png"
+                 alt="Climate Ready Hobart logo">
+        </div>
+    </div>
+
+</div>
+
+<script>
+const OAUTH_APP_ID = "CE0ZbRtQykE734Ev";
+const PORTAL_URL = "https://www.arcgis.com";
+const DEFAULT_WEBMAP_ID = "11a64cb3eb6f449fbdbf76afb8560580";
+const BUSHFIRE_WEBMAP_ID = "6e9a1a6387f64cd7a21d64dc15fee86e";
+
+const params = new URLSearchParams(window.location.search);
+
+const pid = (params.get("pid") || "").trim();
+const address = (params.get("address") || "").trim();
+const rawMode = (params.get("mode") || "all").trim().toLowerCase();
+const forceFresh = params.get("fresh") === "1";
+const customCategories = (params.get("categories") || "")
+    .split(",")
+    .map(s => s.trim().toLowerCase())
+    .filter(Boolean);
+
+const REPORT_MODES = {
+    all: {
+        title: "Safer Hobart Property Intelligence Report",
+        subtitle: "CITY OF HOBART | MASTER PROPERTY HAZARD ASSESSMENT",
+        badge: "",
+        webmapId: DEFAULT_WEBMAP_ID,
+        keys: null
+    },
+    bushfire: {
+        title: "Safer Hobart Bushfire Intelligence Report",
+        subtitle: "CITY OF HOBART | BUSHFIRE & WILDFIRE HAZARD ASSESSMENT",
+        badge: "Filtered: Bushfire View",
+        webmapId: BUSHFIRE_WEBMAP_ID,
+        keys: ["bf", "fh", "wfe", "sv"]
+    },
+    coastal: {
+        title: "Safer Hobart Coastal Intelligence Report",
+        subtitle: "CITY OF HOBART | COASTAL EROSION, INUNDATION & SEA LEVEL RISE",
+        badge: "Filtered: Coastal View",
+        webmapId: DEFAULT_WEBMAP_ID,
+        keys: ["er", "inun", "slr", "sv"]
+    },
+    slope: {
+        title: "Safer Hobart Slope & Debris Flow Report",
+        subtitle: "CITY OF HOBART | LANDSLIDE & DEBRIS FLOW HAZARD ASSESSMENT",
+        badge: "Filtered: Slope & Debris Flow View",
+        webmapId: DEFAULT_WEBMAP_ID,
+        keys: ["ls", "df0", "df12", "sv"]
+    },
+    heat: {
+        title: "Safer Hobart Urban Heat Intelligence Report",
+        subtitle: "CITY OF HOBART | RESIDENTIAL HEAT RISK ASSESSMENT",
+        badge: "Filtered: Urban Heat View",
+        webmapId: DEFAULT_WEBMAP_ID,
+        keys: ["heat", "sv"]
+    }
+};
+
+const activeMode = REPORT_MODES[rawMode] || REPORT_MODES.all;
+const allowedKeys = customCategories.length ? customCategories : activeMode.keys;
+const WEBMAP_ID = (params.get("webmapId") || activeMode.webmapId || DEFAULT_WEBMAP_ID).trim();
+
+const titleTextEl = document.querySelector("#reportTitle span");
+if (titleTextEl) {
+    titleTextEl.textContent = activeMode.title;
+} else {
+    document.getElementById("reportTitle").textContent = activeMode.title;
+}
+document.title = activeMode.title;
+document.getElementById("reportSubtitle").textContent = activeMode.subtitle;
+
+if (allowedKeys) {
+    const fullUrl = new URL(window.location.href);
+    fullUrl.searchParams.delete("mode");
+    fullUrl.searchParams.delete("categories");
+    fullUrl.searchParams.delete("webmapId");
+
+    [
+        "bf", "fh", "er", "erBands", "inun", "inunBands",
+        "slr2050", "slr2100", "ls", "df0", "df12", "heat", "wfe", "sv"
+    ].forEach(k => fullUrl.searchParams.delete(k));
+
+    fullUrl.searchParams.set("webmapId", DEFAULT_WEBMAP_ID);
+    fullUrl.searchParams.set("fresh", "1");
+
+    const fullLink = document.getElementById("fullReportLink");
+    fullLink.href = fullUrl.toString();
+    fullLink.classList.add("visible");
+}
+
+const urlHazards = {
+    bf: (params.get("bf") || "").trim(),
+    fh: (params.get("fh") || "").trim(),
+    er: (params.get("er") || "").trim(),
+    erBands: (params.get("erBands") || "").trim(),
+    inun: (params.get("inun") || "").trim(),
+    inunBands: (params.get("inunBands") || "").trim(),
+    slr2050: (params.get("slr2050") || "").trim(),
+    slr2100: (params.get("slr2100") || "").trim(),
+    ls: (params.get("ls") || "").trim(),
+    df0: (params.get("df0") || "").trim(),
+    df12: (params.get("df12") || "").trim(),
+    heat: (params.get("heat") || "").trim(),
+    wfe: (params.get("wfe") || "").trim(),
+    sv: (params.get("sv") || "").trim()
+};
+
+const HAZARD_CONFIGS = [
+    {
+        key: "bf",
+        evalType: "intersects",
+        layerName: "Bushfire Prone Area",
+        title: "Bushfire Prone Area",
+        fields: ["OBJECTID"],
+        timeoutMs: 8000,
+        timeoutFallbackText: "Intersecting (area calculation unavailable)"
+    },
+    {
+        key: "fh",
+        evalType: "intersects",
+        layerName: "Fire History",
+        title: "Fire History",
+        fields: ["OBJECTID"],
+        timeoutMs: 8000,
+        timeoutFallbackText: "Intersecting (area calculation unavailable)"
+    },
+    {
+        key: "er",
+        evalType: "intersects",
+        layerName: "Coastal Erosion Hazard Bands",
+        title: "Coastal Erosion",
+        fields: ["OBJECTID", "HAZARD_BAND"],
+        timeoutMs: 8000,
+        timeoutFallbackText: "Intersecting (area calculation unavailable)"
+    },
+    {
+        key: "inun",
+        evalType: "intersects",
+        layerName: "Coastal Inundation Hazard Bands",
+        title: "Coastal Inundation",
+        fields: ["OBJECTID", "HAZARD_BAND"],
+        timeoutMs: 8000,
+        timeoutFallbackText: "Intersecting (area calculation unavailable)"
+    },
+    {
+        key: "slr",
+        evalType: "intersects",
+        layerName: "Coastal Projected Sea Level Rise",
+        title: "Sea Level Rise 2050 & 2100",
+        fields: ["OBJECTID", "TR2050_RU", "TR2100_RU"],
+        timeoutMs: 8000,
+        timeoutFallbackText: "Intersecting (area calculation unavailable)"
+    },
+    {
+        key: "ls",
+        evalType: "intersects",
+        layerName: "History - Landslide Polygon",
+        title: "Historical Landslides",
+        fields: ["OBJECTID"],
+        timeoutMs: 45000,
+        timeoutFallbackText: "Mapped within historical landslide zone"
+    },
+    {
+        key: "df0",
+        evalType: "intersects",
+        layerName: "GCC SSP3 7.0 Current Climate 1 in 20 Hazard Class",
+        title: "Debris Flow (Current Climate)",
+        fields: ["OBJECTID"],
+        timeoutMs: 12000,
+        timeoutFallbackText: "Intersecting (area calculation unavailable)"
+    },
+    {
+        key: "df12",
+        evalType: "intersects",
+        layerName: "GCC SSP3 7.0 2100 Climate 1 in 20 Hazard Class",
+        title: "Debris Flow (2100 Climate)",
+        fields: ["OBJECTID"],
+        timeoutMs: 12000,
+        timeoutFallbackText: "Intersecting (area calculation unavailable)"
+    },
+    {
+        key: "heat",
+        evalType: "intersects",
+        layerName: "Residential Heat Risk Index in Hobart",
+        title: "Residential Heat Risk",
+        fields: ["OBJECTID"],
+        timeoutMs: 12000,
+        timeoutFallbackText: "Intersecting (area calculation unavailable)"
+    },
+    {
+        key: "wfe",
+        evalType: "centroid",
+        layerName: "Hobart Wildfire Exposure Index SA1 Level",
+        title: "Wildfire Exposure Index (SA1)",
+        field: "mean_exp",
+        fields: ["OBJECTID", "mean_exp"],
+        timeoutMs: 8000
+    },
+    {
+        key: "sv",
+        evalType: "centroid",
+        layerName: "Hobart Social Vulnerability SA1 Level",
+        title: "Social Vulnerability (SA1)",
+        field: "sv_ind",
+        fields: ["OBJECTID", "sv_ind"],
+        timeoutMs: 8000
+    }
+];
+
+const ACTIVE_CONFIGS = allowedKeys
+    ? HAZARD_CONFIGS.filter(cfg => allowedKeys.includes(cfg.key))
+    : HAZARD_CONFIGS;
+
+const hazardGuidance = {
+    bf: {
+        heading: "Bushfire Prone Area — Sample Information",
+        paragraphs: [
+            "Sample paragraph 1: This property intersects a mapped Bushfire Prone Area. Properties near bushfire-prone vegetation can face radiant heat, windborne embers, and smoke during high fire-danger days.",
+            "Sample paragraph 2: New buildings, extensions, or certain developments may require a Bushfire Hazard Management Plan and alignment with applicable building standards."
+        ],
+        bullets: [
+            "Sample action: Prepare and practice a household Bushfire Survival Plan.",
+            "Sample action: Clear dry leaves, bark, and debris from gutters, decks, and around buildings."
+        ],
+        linkText: "Tasmania Fire Service",
+        linkUrl: "https://www.fire.tas.gov.au/"
+    },
+    fh: {
+        heading: "Fire History — Sample Information",
+        paragraphs: [
+            "Sample paragraph 1: Historical fire records intersect or sit near this property, showing past fire activity in the local landscape."
+        ],
+        bullets: [
+            "Sample action: Monitor vegetation fuel loads and regrowth around the property.",
+            "Sample action: Check current local restrictions before conducting any burn-offs."
+        ],
+        linkText: "Tasmania Fire Service",
+        linkUrl: "https://www.fire.tas.gov.au/"
+    },
+    er: {
+        heading: "Coastal Erosion — Sample Information",
+        paragraphs: [
+            "Sample paragraph 1: Mapped coastal erosion hazard bands intersect this parcel, indicating areas potentially subject to shoreline movement or erosion over time."
+        ],
+        bullets: [
+            "Sample action: Check drainage outlets, retaining walls, and ground stability near coastal edges.",
+            "Sample action: Consider long-term coastal erosion projections early when planning works."
+        ],
+        linkText: "Resilient Hobart — City of Hobart",
+        linkUrl: "https://www.hobartcity.com.au/Services/Community-programs/Resilient-Hobart"
+    },
+    inun: {
+        heading: "Coastal Inundation — Sample Information",
+        paragraphs: [
+            "Sample paragraph 1: Mapped coastal inundation hazard bands intersect this property, reflecting potential water coverage during elevated sea levels or storm surge."
+        ],
+        bullets: [
+            "Sample action: Identify low-lying areas, sub-floors, and access routes affected during severe coastal events.",
+            "Sample action: Plan how to protect important equipment, vehicles, or items ahead of warnings."
+        ],
+        linkText: "Tasmanian State Emergency Service (SES)",
+        linkUrl: "https://www.ses.tas.gov.au/"
+    },
+    slr: {
+        heading: "Sea Level Rise 2050 & 2100 — Sample Information",
+        paragraphs: [
+            "Sample paragraph 1: Projected sea level rise mapping (2050 and/or 2100) intersects this parcel, highlighting long-term shifts in high-water and storm-tide reach."
+        ],
+        bullets: [
+            "Sample action: Factor multi-decade sea level projections into long-term maintenance and property upgrades."
+        ],
+        linkText: "Resilient Hobart — City of Hobart",
+        linkUrl: "https://www.hobartcity.com.au/Services/Community-programs/Resilient-Hobart"
+    },
+    ls: {
+        heading: "Historical Landslides — Sample Information",
+        paragraphs: [
+            "Sample paragraph 1: Historical landslide mapping intersects or borders this property, indicating past slope movement or instability in the area."
+        ],
+        bullets: [
+            "Sample action: Watch for signs of ground movement, cracking, or changes in surface water or seepage.",
+            "Sample action: Avoid unapproved earthworks or concentrating runoff onto sloping ground."
+        ],
+        linkText: "Tasmanian State Emergency Service (SES)",
+        linkUrl: "https://www.ses.tas.gov.au/"
+    },
+    df0: {
+        heading: "Debris Flow (Current Climate) — Sample Information",
+        paragraphs: [
+            "Sample paragraph 1: This parcel intersects mapped 1-in-20 debris flow hazard areas under current climate conditions."
+        ],
+        bullets: [
+            "Sample action: Keep overland flow paths, culverts, and drainage channels clear of debris."
+        ],
+        linkText: "Tasmanian State Emergency Service (SES)",
+        linkUrl: "https://www.ses.tas.gov.au/"
+    },
+    df12: {
+        heading: "Debris Flow (2100 Climate) — Sample Information",
+        paragraphs: [
+            "Sample paragraph 1: This parcel intersects projected 1-in-20 debris flow hazard areas under 2100 climate scenarios."
+        ],
+        bullets: [
+            "Sample action: Factor future runoff and slope drainage resilience into property upgrades."
+        ],
+        linkText: "Resilient Hobart — City of Hobart",
+        linkUrl: "https://www.hobartcity.com.au/Services/Community-programs/Resilient-Hobart"
+    },
+    heat: {
+        heading: "Residential Heat Risk — Sample Information",
+        paragraphs: [
+            "Sample paragraph 1: This parcel falls within a mapped residential heat risk area in Hobart, where elevated temperatures may increase heat stress."
+        ],
+        bullets: [
+            "Sample action: Improve shading, cross-ventilation, and roof/wall insulation where possible."
+        ],
+        linkText: "Resilient Hobart — City of Hobart",
+        linkUrl: "https://www.hobartcity.com.au/Services/Community-programs/Resilient-Hobart"
+    }
+};
+
+document.getElementById("pid").textContent = pid || "Not supplied";
+document.getElementById("address").textContent = address || "Not supplied";
+
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+function sanitizeUrl(url) {
+    const trimmed = String(url || "").trim();
+    if (/^https?:\/\//i.test(trimmed)) {
+        return trimmed;
+    }
+    return "";
+}
+
+function isYes(val) {
+    return String(val || "").trim().toLowerCase() === "yes";
+}
+
+function getHazardIcon(key, flagged, evalType) {
+    if (evalType === "centroid") {
+        return `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>`;
+    }
+    if (key === "bf" || key === "fh") {
+        return `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`;
+    }
+    if (key === "er" || key === "inun" || key === "slr") {
+        return `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>`;
+    }
+    if (key === "ls" || key === "df0" || key === "df12") {
+        return `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>`;
+    }
+    if (key === "heat") {
+        return `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>`;
+    }
+    return flagged
+        ? `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>`
+        : `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
+}
+
+function renderInitialSkeletonCards() {
+    const hazardGrid = document.getElementById("hazardGrid");
+    const contextWrapper = document.getElementById("contextWrapper");
+    const contextGrid = document.getElementById("contextGrid");
+
+    const overlayItems = ACTIVE_CONFIGS.filter(c => c.evalType === "intersects");
+    const centroidItems = ACTIVE_CONFIGS.filter(c => c.evalType === "centroid");
+
+    hazardGrid.innerHTML = overlayItems.map(cfg => `
+        <div class="hazard-card evaluating">
+            <div class="hazard-card-title">${getHazardIcon(cfg.key, false, cfg.evalType)}<span>${escapeHTML(cfg.title)}</span></div>
+            <div class="hazard-card-status">Evaluating...</div>
+            <div class="hazard-card-detail">Checking assessment</div>
+        </div>
+    `).join("");
+
+    if (centroidItems.length > 0) {
+        contextWrapper.style.display = "";
+        contextGrid.innerHTML = centroidItems.map(cfg => `
+            <div class="hazard-card index-card evaluating">
+                <div class="hazard-card-title">${getHazardIcon(cfg.key, false, cfg.evalType)}<span>${escapeHTML(cfg.title)}</span></div>
+                <div class="hazard-card-status">Evaluating...</div>
+                <div class="hazard-card-detail">Checking SA1 index</div>
+            </div>
+        `).join("");
+    } else {
+        contextWrapper.style.display = "none";
+        contextGrid.innerHTML = "";
+    }
+}
+
+function withTimeout(promise, ms, label) {
+    return Promise.race([
+        promise,
+        new Promise((_, reject) =>
+            setTimeout(() => reject(new Error((label || "Operation") + " timed out after " + ms + "ms")), ms)
+        )
+    ]);
+}
+
+function formatArea(sqMeters) {
+    if (!Number.isFinite(sqMeters) || sqMeters <= 0) {
+        return "0 m²";
+    }
+    if (sqMeters >= 10000) {
+        return (sqMeters / 10000).toFixed(2) + " ha (" + Math.round(sqMeters).toLocaleString() + " m²)";
+    }
+    return sqMeters >= 100
+        ? Math.round(sqMeters).toLocaleString() + " m²"
+        : sqMeters.toFixed(1) + " m²";
+}
+
+function formatPercentage(pct) {
+    if (!Number.isFinite(pct) || pct <= 0) {
+        return "0%";
+    }
+    if (pct < 0.1) {
+        return "<0.1%";
+    }
+    return Math.min(pct, 100).toFixed(1) + "%";
+}
+
+function classifyWildfireExposure(rawVal) {
+    const num = Number(rawVal);
+    if (!Number.isFinite(num)) {
+        return "SA1 Mean Exposure Index (1–10 scale)";
+    }
+    const rounded = Math.round(num);
+    const labels = {
+        10: "10 — Extremely High",
+        9: "9 — Very High",
+        8: "8 — Relatively High",
+        7: "7 — Moderately High",
+        6: "6 — Relatively Moderate",
+        5: "5 — Medium",
+        4: "4 — Moderately Low",
+        3: "3 — Relatively Low",
+        2: "2 — Very Low",
+        1: "1 — Minimal"
+    };
+    return labels[rounded] ? "Class: " + labels[rounded] : "SA1 Mean Exposure Index (1–10 scale)";
+}
+
+function classifySocialVulnerability(rawVal) {
+    const str = String(rawVal || "").trim();
+    if (str === "1") return "1 — Least Vulnerable (1–10 scale)";
+    if (str === "10") return "10 — Most Vulnerable (1–10 scale)";
+    const num = Number(str);
+    if (Number.isFinite(num) && num >= 1 && num <= 10) {
+        return "SA1 Decile " + num + " of 10 (1 = Least, 10 = Most Vulnerable)";
+    }
+    return "Hobart SA1 Social Vulnerability Index";
+}
+
+function renderHazardCard(item) {
+    const cardClass = item.evalType === "centroid"
+        ? "hazard-card index-card"
+        : (item.flagged ? "hazard-card flagged" : "hazard-card");
+
+    return `
+        <div class="${cardClass}">
+            <div class="hazard-card-title">${getHazardIcon(item.key, item.flagged, item.evalType)}<span>${escapeHTML(item.title)}</span></div>
+            <div class="hazard-card-status">${escapeHTML(item.status)}</div>
+            <div class="hazard-card-detail">${escapeHTML(item.detail)}</div>
+            ${item.coverageText ? `<div class="hazard-card-coverage">${escapeHTML(item.coverageText)}</div>` : ""}
+        </div>
+    `;
+}
+
+function renderGuidanceItem(entry) {
+    const heading = `
+        <svg class="svg-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+            <line x1="12" y1="9" x2="12" y2="13"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        <span>${escapeHTML(entry.heading || "Hazard Information")}</span>
+    `;
+
+    const paragraphsHtml = Array.isArray(entry.paragraphs) && entry.paragraphs.length
+        ? entry.paragraphs.map(p => `<p>${escapeHTML(p)}</p>`).join("")
+        : "";
+
+    const bulletsHtml = Array.isArray(entry.bullets) && entry.bullets.length
+        ? `
+            <div class="guidance-item-subheading">Key Things to Consider</div>
+            <ul>
+                ${entry.bullets.map(b => `<li>${escapeHTML(b)}</li>`).join("")}
+            </ul>
+        `
+        : "";
+
+    const safeUrl = sanitizeUrl(entry.linkUrl);
+    const linkHtml = safeUrl
+        ? `
+            <div class="guidance-item-link">
+                <a href="${escapeHTML(safeUrl)}" target="_blank" rel="noopener noreferrer">${escapeHTML(entry.linkText || safeUrl)} &#8599;</a>
+            </div>
+        `
+        : "";
+
+    return `
+        <div class="guidance-item">
+            <h3 class="guidance-item-title">${heading}</h3>
+            ${paragraphsHtml}
+            ${bulletsHtml}
+            ${linkHtml}
+        </div>
+    `;
+}
+
+function updateGuidanceSection(assessments) {
+    const section = document.getElementById("guidanceSection");
+    const list = document.getElementById("guidanceList");
+
+    const flaggedEntries = [];
+    for (const item of assessments) {
+        if (!item.flagged) continue;
+        const entry = hazardGuidance[item.key] || hazardGuidance[item.title];
+        if (entry) {
+            flaggedEntries.push(entry);
+        }
+    }
+
+    if (flaggedEntries.length > 0) {
+        list.innerHTML = flaggedEntries.map(renderGuidanceItem).join("");
+        section.style.display = "";
+    } else {
+        list.innerHTML = "";
+        section.style.display = "none";
+    }
+}
+
+function hasArcadePayload(data) {
+    return Boolean(
+        data.bf || data.fh || data.er || data.inun || data.slr2050 || data.slr2100 ||
+        data.ls || data.df0 || data.df12 || data.heat || data.wfe || data.sv
+    );
+}
+
+function buildAssessmentsFromURL(data) {
+    const bfYes      = isYes(data.bf);
+    const fhYes      = isYes(data.fh);
+    const erYes      = isYes(data.er);
+    const inunYes    = isYes(data.inun);
+    const slr2050Yes = isYes(data.slr2050);
+    const slr2100Yes = isYes(data.slr2100);
+    const slrYes     = slr2050Yes || slr2100Yes;
+    const lsYes      = isYes(data.ls);
+    const df0Yes     = isYes(data.df0);
+    const df12Yes    = isYes(data.df12);
+    const heatYes    = isYes(data.heat);
+
+    const erDetail = erYes
+        ? (data.erBands && data.erBands.toLowerCase() !== "none" ? data.erBands : "Intersecting features")
+        : "No mapped classifications";
+
+    const inunDetail = inunYes
+        ? (data.inunBands && data.inunBands.toLowerCase() !== "none" ? data.inunBands : "Intersecting features")
+        : "No mapped classifications";
+
+    const wfeDisplay = data.wfe || "Not supplied";
+    const svDisplay  = data.sv || "Not supplied";
+
+    const allBuilt = [
+        {
+            key: "bf",
+            evalType: "intersects",
+            layerName: "Bushfire Prone Area",
+            title: "Bushfire Prone Area",
+            status: bfYes ? "Yes" : "No",
+            detail: bfYes ? "Flagged in property assessment" : "No intersecting features",
+            coverageText: bfYes ? "Calculating parcel share..." : "",
+            flagged: bfYes,
+            visible: bfYes
+        },
+        {
+            key: "fh",
+            evalType: "intersects",
+            layerName: "Fire History",
+            title: "Fire History",
+            status: fhYes ? "Yes" : "No",
+            detail: fhYes ? "Flagged in property assessment" : "No intersecting features",
+            coverageText: fhYes ? "Calculating parcel share..." : "",
+            flagged: fhYes,
+            visible: fhYes
+        },
+        {
+            key: "er",
+            evalType: "intersects",
+            layerName: "Coastal Erosion Hazard Bands",
+            title: "Coastal Erosion",
+            status: erYes ? "Yes" : "No",
+            detail: erDetail,
+            coverageText: erYes ? "Calculating parcel share..." : "",
+            flagged: erYes,
+            visible: erYes
+        },
+        {
+            key: "inun",
+            evalType: "intersects",
+            layerName: "Coastal Inundation Hazard Bands",
+            title: "Coastal Inundation",
+            status: inunYes ? "Yes" : "No",
+            detail: inunDetail,
+            coverageText: inunYes ? "Calculating parcel share..." : "",
+            flagged: inunYes,
+            visible: inunYes
+        },
+        {
+            key: "slr",
+            evalType: "intersects",
+            layerName: "Coastal Projected Sea Level Rise",
+            title: "Sea Level Rise 2050 & 2100",
+            status: slrYes ? "Yes" : "No",
+            detail: "2050: " + (slr2050Yes ? "Yes" : "No") + " | 2100: " + (slr2100Yes ? "Yes" : "No"),
+            coverageText: slrYes ? "Calculating parcel share..." : "",
+            flagged: slrYes,
+            visible: slrYes
+        },
+        {
+            key: "ls",
+            evalType: "intersects",
+            layerName: "History - Landslide Polygon",
+            title: "Historical Landslides",
+            status: lsYes ? "Yes" : "No",
+            detail: lsYes ? "Flagged in property assessment" : "No intersecting features",
+            coverageText: lsYes ? "Calculating parcel share..." : "",
+            flagged: lsYes,
+            visible: lsYes
+        },
+        {
+            key: "df0",
+            evalType: "intersects",
+            layerName: "GCC SSP3 7.0 Current Climate 1 in 20 Hazard Class",
+            title: "Debris Flow (Current Climate)",
+            status: df0Yes ? "Yes" : "No",
+            detail: df0Yes ? "Flagged in property assessment" : "No intersecting features",
+            coverageText: df0Yes ? "Calculating parcel share..." : "",
+            flagged: df0Yes,
+            visible: df0Yes
+        },
+        {
+            key: "df12",
+            evalType: "intersects",
+            layerName: "GCC SSP3 7.0 2100 Climate 1 in 20 Hazard Class",
+            title: "Debris Flow (2100 Climate)",
+            status: df12Yes ? "Yes" : "No",
+            detail: df12Yes ? "Flagged in property assessment" : "No intersecting features",
+            coverageText: df12Yes ? "Calculating parcel share..." : "",
+            flagged: df12Yes,
+            visible: df12Yes
+        },
+        {
+            key: "heat",
+            evalType: "intersects",
+            layerName: "Residential Heat Risk Index in Hobart",
+            title: "Residential Heat Risk",
+            status: heatYes ? "Yes" : "No",
+            detail: heatYes ? "Flagged in property assessment" : "No intersecting features",
+            coverageText: heatYes ? "Calculating parcel share..." : "",
+            flagged: heatYes,
+            visible: heatYes
+        },
+        {
+            key: "wfe",
+            evalType: "centroid",
+            layerName: "Hobart Wildfire Exposure Index SA1 Level",
+            title: "Wildfire Exposure Index (SA1)",
+            status: wfeDisplay,
+            detail: classifyWildfireExposure(wfeDisplay),
+            coverageText: "",
+            flagged: false,
+            visible: false
+        },
+        {
+            key: "sv",
+            evalType: "centroid",
+            layerName: "Hobart Social Vulnerability SA1 Level",
+            title: "Social Vulnerability (SA1)",
+            status: svDisplay,
+            detail: classifySocialVulnerability(svDisplay),
+            coverageText: "",
+            flagged: false,
+            visible: false
+        }
+    ];
+
+    return allowedKeys
+        ? allBuilt.filter(item => allowedKeys.includes(item.key))
+        : allBuilt;
+}
+
+function shouldShowLegend(assessments) {
+    const isBushfireReport =
+        rawMode === "bushfire" || WEBMAP_ID === BUSHFIRE_WEBMAP_ID;
+
+    if (isBushfireReport) {
+        return Array.isArray(assessments) && assessments.some(item => Boolean(item.visible));
+    }
+
+    const bfFlagged = Array.isArray(assessments) && assessments.some(item => item.key === "bf" && item.flagged);
+    const fhFlagged = Array.isArray(assessments) && assessments.some(item => item.key === "fh" && item.flagged);
+    return bfFlagged || fhFlagged;
+}
+
+function renderSummaryAndCards(assessments) {
+    const hazardGrid = document.getElementById("hazardGrid");
+    const contextWrapper = document.getElementById("contextWrapper");
+    const contextGrid = document.getElementById("contextGrid");
+    const banner = document.getElementById("summaryBanner");
+
+    const overlayItems = assessments.filter(item => item.evalType === "intersects");
+    const centroidItems = assessments.filter(item => item.evalType === "centroid");
+
+    const flaggedCount = overlayItems.filter(item => item.flagged).length;
+    const totalChecked = overlayItems.length;
+
+    hazardGrid.innerHTML = overlayItems.map(renderHazardCard).join("");
+
+    if (centroidItems.length > 0) {
+        contextWrapper.style.display = "";
+        contextGrid.innerHTML = centroidItems.map(renderHazardCard).join("");
+    } else {
+        contextWrapper.style.display = "none";
+        contextGrid.innerHTML = "";
+    }
+
+    const badgeHtml = activeMode.badge
+        ? `<span class="mode-badge">${escapeHTML(activeMode.badge)}</span>`
+        : "";
+
+    banner.innerHTML =
+        "<span><strong>" + flaggedCount + "</strong> of <strong>" + totalChecked + "</strong> evaluated hazard categories " +
+        "identified as intersecting the selected property.</span>" + badgeHtml;
+
+    updateGuidanceSection(overlayItems);
+    return flaggedCount;
+}
+
+function toggleLegendBox(show) {
+    const legendBox = document.getElementById("legendBox");
+    if (legendBox) {
+        legendBox.classList.toggle("visible", Boolean(show));
+    }
+}
+
+renderInitialSkeletonCards();
+
+require([
+    "esri/WebMap",
+    "esri/views/MapView",
+    "esri/layers/GraphicsLayer",
+    "esri/Graphic",
+    "esri/widgets/Legend",
+    "esri/geometry/geometryEngine",
+    "esri/identity/OAuthInfo",
+    "esri/identity/IdentityManager"
+], function(
+    WebMap,
+    MapView,
+    GraphicsLayer,
+    Graphic,
+    Legend,
+    geometryEngine,
+    OAuthInfo,
+    esriId
+) {
+    const oauthInfo = new OAuthInfo({
+        appId: OAUTH_APP_ID,
+        portalUrl: PORTAL_URL,
+        popup: false
+    });
+
+    esriId.registerOAuthInfos([oauthInfo]);
+
+    window.signInArcGIS = async function() {
+        try {
+            await esriId.getCredential(PORTAL_URL + "/sharing");
+        } catch (err) {
+            console.warn("ArcGIS sign-in cancelled or failed:", err);
+        }
+    };
+
+    window.signOutArcGIS = function() {
+        esriId.destroyCredentials();
+        window.location.reload();
+    };
+
+    const webmap = new WebMap({
+        portalItem: { id: WEBMAP_ID }
+    });
+
+    const highlightLayer = new GraphicsLayer({
+        title: "Selected Property"
+    });
+
+    const view = new MapView({
+        container: "map",
+        map: webmap
+    });
+
+    new Legend({
+        view: view,
+        container: "legendContainer",
+        respectLayerVisibility: true
+    });
+
+    function getAllLayersFlat() {
+        if (!webmap || !webmap.allLayers) return [];
+        return typeof webmap.allLayers.toArray === "function"
+            ? webmap.allLayers.toArray()
+            : Array.from(webmap.allLayers);
+    }
+
+    function findLayer(layerName) {
+        const target = String(layerName || "").trim().toLowerCase();
+        return getAllLayersFlat().find(layer =>
+            String(layer.title || "").trim().toLowerCase() === target
+        );
+    }
+
+    function findCadastre() {
+        const layers = getAllLayersFlat();
+        return (
+            layers.find(layer => String(layer.title || "").toLowerCase().includes("list cadastre")) ||
+            layers.find(layer => String(layer.title || "").toLowerCase().includes("cadastre")) ||
+            layers.find(layer => String(layer.title || "").toLowerCase().includes("parcel")) ||
+            layers.find(layer => String(layer.title || "").toLowerCase().includes("property")) ||
+            null
+        );
+    }
+
+    function configureLegendLayers() {
+        highlightLayer.legendEnabled = false;
+        const cadastreLayer = findCadastre();
+        if (cadastreLayer) {
+            cadastreLayer.legendEnabled = false;
+        }
+    }
+
+    function applyLayerVisibilityFromAssessments(assessments) {
+        for (const cfg of HAZARD_CONFIGS) {
+            const layer = findLayer(cfg.layerName);
+            if (layer) {
+                layer.visible = false;
+            }
+        }
+
+        for (const assessment of assessments) {
+            const layer = findLayer(assessment.layerName);
+            if (layer) {
+                layer.visible = Boolean(assessment.visible);
+            }
+        }
+
+        toggleLegendBox(shouldShowLegend(assessments));
+    }
+
+    function highlightProperty(geometry) {
+        highlightLayer.removeAll();
+        if (!geometry) return;
+
+        highlightLayer.add(new Graphic({
+            geometry: geometry,
+            symbol: {
+                type: "simple-fill",
+                color: [21, 91, 120, 0.2],
+                outline: {
+                    type: "simple-line",
+                    color: [21, 91, 120, 1],
+                    width: 2.5
+                }
+            }
+        }));
+    }
+
+    function stripZM(geometry) {
+        if (!geometry) return null;
+        const clean = geometry.clone();
+        clean.hasZ = false;
+        clean.hasM = false;
+        if (clean.rings) {
+            clean.rings = clean.rings.map(ring =>
+                ring.map(coord => [coord[0], coord[1]])
+            );
+        }
+        return clean;
+    }
+
+    function computeAreaSqMeters(geometry) {
+        if (!geometry) return 0;
+        const clean = stripZM(geometry);
+        try {
+            const geoArea = geometryEngine.geodesicArea(clean, "square-meters");
+            if (Number.isFinite(geoArea) && geoArea > 0) {
+                return geoArea;
+            }
+        } catch (err) {
+            // Fall through to planar area
+        }
+        try {
+            const planar = geometryEngine.planarArea(clean, "square-meters");
+            return Number.isFinite(planar) && planar > 0 ? planar : 0;
+        } catch (err) {
+            return 0;
+        }
+    }
+
+    function isAuthError(err) {
+        const msg = String((err && (err.message || err.name)) || "").toLowerCase();
+        const code = err && (err.code || err.status);
+        return code === 401 || code === 403 || msg.includes("401") || msg.includes("403") || msg.includes("token") || msg.includes("credential");
+    }
+
+    async function safeLoadLayer(layer, timeoutMs, label) {
+        if (!layer || typeof layer.load !== "function") return;
+        try {
+            await withTimeout(layer.load(), timeoutMs, label);
+        } catch (err) {
+            if (isAuthError(err)) {
+                throw new Error("Sign in required for restricted layer");
+            }
+            throw err;
+        }
+    }
+
+    async function queryIntersectingFeatures(layer, geometry, fields, returnGeometry, timeoutMs) {
+        if (!layer || typeof layer.createQuery !== "function" || typeof layer.queryFeatures !== "function") {
+            return [];
+        }
+
+        const limitMs = timeoutMs || 8000;
+        await safeLoadLayer(layer, limitMs, layer.title + " load");
+
+        const cleanGeometry = stripZM(geometry);
+        const maxFeatures = returnGeometry ? 50 : 200;
+
+        function buildQuery(searchGeom) {
+            const query = layer.createQuery();
+            query.geometry = searchGeom;
+            query.inSpatialReference = cleanGeometry.spatialReference;
+            query.outSpatialReference = cleanGeometry.spatialReference;
+            query.spatialRelationship = "intersects";
+            query.returnGeometry = Boolean(returnGeometry);
+            if (returnGeometry) {
+                query.maxAllowableOffset = 2;
+            }
+            query.outFields = fields || ["OBJECTID"];
+            query.num = maxFeatures;
+            return query;
+        }
+
+        try {
+            const result = await withTimeout(
+                layer.queryFeatures(buildQuery(cleanGeometry)),
+                limitMs,
+                layer.title + " query"
+            );
+            return result.features || [];
+        } catch (layerQueryErr) {
+            if (isAuthError(layerQueryErr)) {
+                throw new Error("Sign in required for restricted layer");
+            }
+            if (!cleanGeometry.extent) return [];
+            try {
+                const extentResult = await withTimeout(
+                    layer.queryFeatures(buildQuery(cleanGeometry.extent)),
+                    limitMs,
+                    layer.title + " extent query"
+                );
+                return extentResult.features || [];
+            } catch (extentErr) {
+                if (isAuthError(extentErr)) {
+                    throw new Error("Sign in required for restricted layer");
+                }
+                throw extentErr;
+            }
+        }
+    }
+
+    async function queryCentroidFeature(layer, geometry, fields, timeoutMs) {
+        if (!layer || !geometry || typeof layer.createQuery !== "function" || typeof layer.queryFeatures !== "function") {
+            return null;
+        }
+
+        const limitMs = timeoutMs || 8000;
+        await safeLoadLayer(layer, limitMs, layer.title + " load");
+
+        const cleanGeometry = stripZM(geometry);
+        const centroidPoint = cleanGeometry.extent ? cleanGeometry.extent.center : null;
+        if (!centroidPoint) return null;
+
+        const query = layer.createQuery();
+        query.geometry = centroidPoint;
+        query.inSpatialReference = cleanGeometry.spatialReference;
+        query.outSpatialReference = cleanGeometry.spatialReference;
+        query.spatialRelationship = "intersects";
+        query.returnGeometry = false;
+        query.outFields = fields || ["OBJECTID"];
+        query.num = 5;
+
+        try {
+            const result = await withTimeout(
+                layer.queryFeatures(query),
+                limitMs,
+                layer.title + " centroid query"
+            );
+            const features = result.features || [];
+            return features.length ? features[0] : null;
+        } catch (err) {
+            if (isAuthError(err)) {
+                throw new Error("Sign in required for restricted layer");
+            }
+            throw err;
+        }
+    }
+
+    function computeOverlayShare(parcelGeometry, parcelAreaSqM, features) {
+        if (!parcelGeometry || parcelAreaSqM <= 0 || !features || !features.length) {
+            return null;
+        }
+
+        const cleanParcel = stripZM(parcelGeometry);
+        const rawGeometries = features
+            .slice(0, 50)
+            .map(f => stripZM(f.geometry))
+            .filter(g => g && g.rings && g.rings.length);
+
+        if (!rawGeometries.length) {
+            return null;
+        }
+
+        let targetGeom = null;
+        if (rawGeometries.length === 1) {
+            targetGeom = rawGeometries[0];
+        } else {
+            try {
+                targetGeom = geometryEngine.union(rawGeometries);
+            } catch (unionErr) {
+                let summedArea = 0;
+                for (const g of rawGeometries) {
+                    try {
+                        const clipped = geometryEngine.intersect(cleanParcel, g);
+                        if (clipped) {
+                            summedArea += computeAreaSqMeters(clipped);
+                        }
+                    } catch (clipErr) {
+                        // Skip invalid ring
+                    }
+                }
+                const pct = (summedArea / parcelAreaSqM) * 100;
+                return {
+                    areaSqM: summedArea,
+                    pct: pct,
+                    text: "Overlay coverage: " + formatPercentage(pct) + " (~" + formatArea(summedArea) + ")"
+                };
+            }
+        }
+
+        if (!targetGeom) return null;
+
+        let clipped = null;
+        try {
+            clipped = geometryEngine.intersect(cleanParcel, targetGeom);
+        } catch (intErr) {
+            clipped = null;
+        }
+
+        const overlayAreaSqM = clipped ? computeAreaSqMeters(clipped) : 0;
+        const pct = (overlayAreaSqM / parcelAreaSqM) * 100;
+
+        return {
+            areaSqM: overlayAreaSqM,
+            pct: pct,
+            text: "Overlay coverage: " + formatPercentage(pct) + " (~" + formatArea(overlayAreaSqM) + ")"
+        };
+    }
+
+    async function computeSingleCoverage(item, parcelGeometry, parcelAreaSqM) {
+        const cfg = ACTIVE_CONFIGS.find(c => c.key === item.key);
+        const layer = findLayer(item.layerName);
+
+        if (!layer) {
+            item.coverageText = "Layer unavailable for area calculation";
+            return;
+        }
+
+        try {
+            const queryFields = item.key === "slr"
+                ? ["OBJECTID", "TR2050_RU", "TR2100_RU"]
+                : ["OBJECTID"];
+
+            let features = await queryIntersectingFeatures(
+                layer,
+                parcelGeometry,
+                queryFields,
+                true,
+                cfg ? cfg.timeoutMs : 8000
+            );
+
+            if (item.key === "slr") {
+                features = features.filter(f => {
+                    const a = (f && f.attributes) || {};
+                    return String(a.TR2050_RU || "").trim() === "2050" ||
+                           String(a.TR2100_RU || "").trim() === "2100";
+                });
+            }
+
+            const share = computeOverlayShare(parcelGeometry, parcelAreaSqM, features);
+            item.coverageText = share
+                ? share.text
+                : (cfg && cfg.timeoutFallbackText ? cfg.timeoutFallbackText : "Intersecting (polygon geometry not returned)");
+        } catch (err) {
+            console.warn("Coverage calculation skipped for " + item.title, err);
+            item.coverageText = cfg && cfg.timeoutFallbackText
+                ? cfg.timeoutFallbackText
+                : "Intersecting (area calculation unavailable)";
+        }
+    }
+
+    async function enrichAssessmentsWithCoverage(assessments, parcelGeometry, parcelAreaSqM) {
+        if (!parcelGeometry || parcelAreaSqM <= 0) {
+            for (const item of assessments) {
+                if (item.evalType === "intersects" && item.flagged) {
+                    item.coverageText = "Parcel area unavailable for share calculation";
+                }
+            }
+            renderSummaryAndCards(assessments);
+            toggleLegendBox(shouldShowLegend(assessments));
+            return;
+        }
+
+        const tasks = assessments.map(async item => {
+            const cfg = ACTIVE_CONFIGS.find(c => c.key === item.key);
+            const layer = findLayer(item.layerName);
+            if (!cfg || !layer) return;
+
+            if (item.evalType === "centroid") {
+                if (item.status && item.status !== "Not supplied") return;
+                try {
+                    const hit = await queryCentroidFeature(layer, parcelGeometry, cfg.fields, cfg.timeoutMs);
+                    const attrs = (hit && hit.attributes) || {};
+                    const rawVal = hit ? attrs[cfg.field] : null;
+                    if (!hit) {
+                        item.status = "Outside Area";
+                    } else if (rawVal == null || String(rawVal).trim() === "") {
+                        item.status = cfg.key === "sv" ? "No Population" : "No Data";
+                    } else if (cfg.key === "wfe") {
+                        const num = Number(rawVal);
+                        item.status = Number.isFinite(num) ? num.toFixed(2) : String(rawVal).trim();
+                    } else {
+                        item.status = String(rawVal).trim();
+                    }
+                    item.detail = cfg.key === "wfe"
+                        ? classifyWildfireExposure(item.status)
+                        : classifySocialVulnerability(item.status);
+                } catch (err) {
+                    item.status = "Unavailable";
+                    item.detail = err && err.message ? err.message : "Index lookup unavailable";
+                }
+                return;
+            }
+
+            if (item.flagged) {
+                await computeSingleCoverage(item, parcelGeometry, parcelAreaSqM);
+            }
+        });
+
+        await Promise.all(tasks);
+        renderSummaryAndCards(assessments);
+        toggleLegendBox(shouldShowLegend(assessments));
+    }
+
+    function uniqueValues(features, field) {
+        const values = [];
+        for (const feature of features) {
+            const attrs = (feature && feature.attributes) || {};
+            const value = String(attrs[field] || "").trim();
+            if (value && !values.some(existing => existing.toLowerCase() === value.toLowerCase())) {
+                values.push(value);
+            }
+        }
+        return values;
+    }
+
+    async function runSpatialAssessment(geometry, parcelAreaSqM) {
+        const hazardGrid = document.getElementById("hazardGrid");
+        const banner = document.getElementById("summaryBanner");
+
+        for (const cfg of HAZARD_CONFIGS) {
+            const layer = findLayer(cfg.layerName);
+            if (layer) {
+                layer.visible = false;
+            }
+        }
+
+        if (!geometry) {
+            banner.textContent = "Property geometry could not be located.";
+            hazardGrid.innerHTML = "";
+            updateGuidanceSection([]);
+            toggleLegendBox(false);
+            return;
+        }
+
+        highlightProperty(geometry);
+
+        const zoomPromise = view.when().then(() =>
+            view.goTo({
+                target: geometry,
+                padding: { top: 55, bottom: 55, left: 55, right: 55 }
+            })
+        );
+
+        const assessments = (await Promise.all(ACTIVE_CONFIGS.map(async cfg => {
+            const layer = findLayer(cfg.layerName);
+
+            if (!layer) {
+                return null;
+            }
+
+            try {
+                if (cfg.evalType === "centroid") {
+                    const hit = await queryCentroidFeature(layer, geometry, cfg.fields, cfg.timeoutMs);
+                    const attrs = (hit && hit.attributes) || {};
+                    const rawVal = hit ? attrs[cfg.field] : null;
+                    let statusText = "Outside Area";
+
+                    if (hit) {
+                        if (rawVal == null || String(rawVal).trim() === "") {
+                            statusText = cfg.key === "sv" ? "No Population" : "No Data";
+                        } else if (cfg.key === "wfe") {
+                            const num = Number(rawVal);
+                            statusText = Number.isFinite(num) ? num.toFixed(2) : String(rawVal).trim();
+                        } else {
+                            statusText = String(rawVal).trim();
+                        }
+                    }
+
+                    return {
+                        key: cfg.key,
+                        evalType: "centroid",
+                        layerName: cfg.layerName,
+                        title: cfg.title,
+                        status: statusText,
+                        detail: cfg.key === "wfe"
+                            ? classifyWildfireExposure(statusText)
+                            : classifySocialVulnerability(statusText),
+                        coverageText: "",
+                        flagged: false,
+                        visible: false
+                    };
+                }
+
+                const features = await queryIntersectingFeatures(
+                    layer,
+                    geometry,
+                    cfg.fields,
+                    false,
+                    cfg.timeoutMs
+                );
+
+                if (cfg.key === "slr") {
+                    let has2050 = false;
+                    let has2100 = false;
+
+                    for (const feature of features) {
+                        const attrs = (feature && feature.attributes) || {};
+                        const val2050 = String(attrs.TR2050_RU || "").trim();
+                        const val2100 = String(attrs.TR2100_RU || "").trim();
+                        if (val2050 === "2050") has2050 = true;
+                        if (val2100 === "2100") has2100 = true;
+                    }
+
+                    const slrIntersects = has2050 || has2100;
+                    layer.visible = slrIntersects;
+
+                    return {
+                        key: cfg.key,
+                        evalType: "intersects",
+                        layerName: cfg.layerName,
+                        title: cfg.title,
+                        status: slrIntersects ? "Yes" : "No",
+                        detail: "2050: " + (has2050 ? "Yes" : "No") + " | 2100: " + (has2100 ? "Yes" : "No"),
+                        coverageText: slrIntersects ? "Calculating parcel share..." : "",
+                        flagged: slrIntersects,
+                        visible: slrIntersects
+                    };
+                }
+
+                if (cfg.key === "er" || cfg.key === "inun") {
+                    const intersects = features.length > 0;
+                    layer.visible = intersects;
+                    const bands = uniqueValues(features, "HAZARD_BAND");
+
+                    return {
+                        key: cfg.key,
+                        evalType: "intersects",
+                        layerName: cfg.layerName,
+                        title: cfg.title,
+                        status: intersects ? "Yes" : "No",
+                        detail: intersects
+                            ? (bands.length ? bands.join(", ") : features.length + " intersecting features")
+                            : "No mapped classifications",
+                        coverageText: intersects ? "Calculating parcel share..." : "",
+                        flagged: intersects,
+                        visible: intersects
+                    };
+                }
+
+                const intersects = features.length > 0;
+                layer.visible = intersects;
+
+                return {
+                    key: cfg.key,
+                    evalType: "intersects",
+                    layerName: cfg.layerName,
+                    title: cfg.title,
+                    status: intersects ? "Yes" : "No",
+                    detail: intersects
+                        ? features.length + " intersecting features"
+                        : "No intersecting features",
+                    coverageText: intersects ? "Calculating parcel share..." : "",
+                    flagged: intersects,
+                    visible: intersects
+                };
+            } catch (error) {
+                console.warn("Assessment warning for " + cfg.title, error);
+                return {
+                    key: cfg.key,
+                    evalType: cfg.evalType,
+                    layerName: cfg.layerName,
+                    title: cfg.title,
+                    status: "Unable to assess",
+                    detail: error && error.message ? error.message : "Check layer access or service configuration",
+                    coverageText: "",
+                    flagged: false,
+                    visible: false
+                };
+            }
+        }))).filter(Boolean);
+
+        renderSummaryAndCards(assessments);
+        toggleLegendBox(shouldShowLegend(assessments));
+
+        await Promise.all([
+            zoomPromise,
+            enrichAssessmentsWithCoverage(assessments, geometry, parcelAreaSqM)
+        ]);
+    }
+
+    async function waitForMapIdle(maxWaitMs = 6000) {
+        await view.when();
+        const start = Date.now();
+        while (view.updating && (Date.now() - start) < maxWaitMs) {
+            await new Promise(resolve => setTimeout(resolve, 150));
+        }
+    }
+
+    async function hasActiveSession() {
+        try {
+            await esriId.checkSignInStatus(PORTAL_URL + "/sharing");
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function markCardsSignInRequired(assessments) {
+        return assessments.map(item => {
+            if (item.evalType === "centroid" && item.status && item.status !== "Not supplied") {
+                return item;
+            }
+            if (item.evalType === "intersects" && item.flagged) {
+                return {
+                    ...item,
+                    coverageText: "Sign in to calculate parcel share"
+                };
+            }
+            return {
+                ...item,
+                status: "Sign in required",
+                detail: "Private group WebMap — click Sign In",
+                coverageText: "",
+                flagged: false,
+                visible: false
+            };
+        });
+    }
+
+    async function findProperty() {
+        const banner = document.getElementById("summaryBanner");
+        const areaEl = document.getElementById("parcelArea");
+        const contextWrapper = document.getElementById("contextWrapper");
+
+        updateGuidanceSection([]);
+        toggleLegendBox(false);
+
+        const initialFromUrl = (!forceFresh && hasArcadePayload(urlHazards))
+            ? buildAssessmentsFromURL(urlHazards)
+            : null;
+
+        if (initialFromUrl) {
+            renderSummaryAndCards(initialFromUrl);
+            toggleLegendBox(shouldShowLegend(initialFromUrl));
+        }
+
+        const signedIn = await hasActiveSession();
+        if (!signedIn) {
+            areaEl.textContent = "Sign in required";
+            if (contextWrapper) contextWrapper.style.display = "none";
+
+            if (initialFromUrl) {
+                const signedOutCards = markCardsSignInRequired(initialFromUrl);
+                renderSummaryAndCards(signedOutCards);
+                toggleLegendBox(shouldShowLegend(signedOutCards));
+                banner.innerHTML =
+                    "<span>Showing URL summary values. This WebMap is restricted to authorized groups — click <strong>Sign In</strong> to load the map and live spatial layers.</span>";
+            } else {
+                const signedOutCards = markCardsSignInRequired(
+                    ACTIVE_CONFIGS.map(cfg => ({
+                        key: cfg.key,
+                        evalType: cfg.evalType,
+                        layerName: cfg.layerName,
+                        title: cfg.title,
+                        status: "Sign in required",
+                        detail: "Private group WebMap — click Sign In",
+                        coverageText: "",
+                        flagged: false,
+                        visible: false
+                    }))
+                );
+                renderSummaryAndCards(signedOutCards);
+                toggleLegendBox(false);
+                banner.innerHTML =
+                    "<span>This WebMap is shared privately with groups. Click <strong>Sign In</strong> above to access the map and run spatial assessment.</span>";
+            }
+            return;
+        }
+
+        if (!pid && !address) {
+            areaEl.textContent = "Not available";
+            if (!initialFromUrl) {
+                banner.textContent = "No property PID or address was supplied.";
+            }
+            return;
+        }
+
+        try {
+            await webmap.load();
+            await view.when();
+            configureLegendLayers();
+
+            if (!webmap.layers.includes(highlightLayer)) {
+                webmap.add(highlightLayer);
+            }
+
+            if (initialFromUrl) {
+                applyLayerVisibilityFromAssessments(initialFromUrl);
+            }
+
+            const cadastreLayer = findCadastre();
+            if (!cadastreLayer) {
+                areaEl.textContent = "Not available";
+                if (!initialFromUrl) {
+                    banner.textContent = "Cadastre layer not found in this map.";
+                }
+                return;
+            }
+
+            await safeLoadLayer(cadastreLayer, 10000, "Cadastre load");
+
+            const query = cadastreLayer.createQuery();
+            query.returnGeometry = true;
+            query.outFields = ["*"];
+            query.num = 10;
+
+            if (pid) {
+                const escapedPid = pid.replace(/'/g, "''");
+                query.where = isNaN(Number(pid))
+                    ? "PID = '" + escapedPid + "'"
+                    : "(PID = '" + escapedPid + "' OR PID = " + Number(pid) + ")";
+            } else {
+                const escapedAddr = address.replace(/'/g, "''").toUpperCase();
+                query.where = "UPPER(PROPERTY_ADDRESS) = '" + escapedAddr + "'";
+            }
+
+            let results = await cadastreLayer.queryFeatures(query);
+
+            if ((!results.features || !results.features.length) && !pid && address) {
+                const fallbackQuery = cadastreLayer.createQuery();
+                fallbackQuery.returnGeometry = true;
+                fallbackQuery.outFields = ["*"];
+                fallbackQuery.num = 10;
+                fallbackQuery.where = "UPPER(ADDRESS) = '" + address.replace(/'/g, "''").toUpperCase() + "'";
+                results = await cadastreLayer.queryFeatures(fallbackQuery);
+            }
+
+            if (!results.features || !results.features.length) {
+                areaEl.textContent = "Not available";
+                if (!initialFromUrl) {
+                    banner.textContent = "Property not found in Cadastre layer.";
+                    if (contextWrapper) contextWrapper.style.display = "none";
+                }
+                return;
+            }
+
+            const property = results.features[0];
+            const attrs = (property && property.attributes) || {};
+
+            if (!pid && attrs.PID != null && String(attrs.PID).trim() !== "") {
+                document.getElementById("pid").textContent = String(attrs.PID).trim();
+            }
+            if (!address) {
+                const resolvedAddress = attrs.PROPERTY_ADDRESS || attrs.ADDRESS || "";
+                if (String(resolvedAddress).trim() !== "") {
+                    document.getElementById("address").textContent = String(resolvedAddress).trim();
+                }
+            }
+
+            const parcelGeometry = property.geometry;
+            const parcelAreaSqM = computeAreaSqMeters(parcelGeometry);
+            areaEl.textContent = parcelAreaSqM > 0 ? formatArea(parcelAreaSqM) : "Not available";
+
+            highlightProperty(parcelGeometry);
+
+            if (initialFromUrl) {
+                await view.goTo({
+                    target: parcelGeometry,
+                    padding: { top: 55, bottom: 55, left: 55, right: 55 }
+                });
+                await enrichAssessmentsWithCoverage(initialFromUrl, parcelGeometry, parcelAreaSqM);
+            } else {
+                await runSpatialAssessment(parcelGeometry, parcelAreaSqM);
+            }
+        } catch (err) {
+            console.warn("Map/cadastre enrichment skipped:", err);
+            areaEl.textContent = "Not available";
+            if (!initialFromUrl) {
+                banner.textContent = isAuthError(err)
+                    ? "Sign in required to access restricted map or parcel data. Use the Sign In button above."
+                    : "Unable to complete spatial assessment for this property.";
+            }
+        }
+    }
+
+    const mapReady = findProperty();
+
+    window.printReport = async function() {
+        const buttons = document.querySelectorAll(".button");
+        const printImage = document.getElementById("printMapImage");
+
+        buttons.forEach(btn => {
+            const labelEl = btn.querySelector("span");
+            if (labelEl) {
+                labelEl.textContent = "Preparing map...";
+            } else {
+                btn.textContent = "Preparing map...";
+            }
+            btn.disabled = true;
+        });
+
+        try {
+            await mapReady;
+            await waitForMapIdle(6000);
+
+            const screenshot = await view.takeScreenshot({
+                format: "png"
+            });
+
+            printImage.src = screenshot.dataUrl;
+
+            await new Promise((resolve, reject) => {
+                if (printImage.complete && printImage.naturalWidth > 0) {
+                    resolve();
+                    return;
+                }
+                printImage.onload = resolve;
+                printImage.onerror = reject;
+            });
+
+            window.print();
+        } catch (error) {
+            console.error("Print error:", error);
+            alert("Unable to capture the map. Check the browser console.");
+        } finally {
+            buttons.forEach(btn => {
+                const labelEl = btn.querySelector("span");
+                if (labelEl) {
+                    labelEl.textContent = "PRINT / SAVE AS PDF";
+                } else {
+                    btn.textContent = "PRINT / SAVE AS PDF";
+                }
+                btn.disabled = false;
+            });
+        }
+    };
+
+    window.addEventListener("afterprint", function() {
+        view.resize();
+    });
+});
+</script>
+
+</body>
+</html>
+
     --border: #DCE6E9;
     --text: #263943;
     --muted: #71818A;
