@@ -269,9 +269,8 @@ body {
 
 .hazard-card {
     background: var(--ok-bg);
-    border-left: 4px solid var(--ok);
     border: 1px solid rgba(21, 91, 120, 0.08);
-    border-left-width: 4px;
+    border-left: 4px solid var(--ok);
     border-radius: 6px;
     padding: 12px 14px;
     transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.18s ease, box-shadow 0.18s ease;
@@ -870,6 +869,7 @@ const params = new URLSearchParams(window.location.search);
 const pid = (params.get("pid") || "").trim();
 const address = (params.get("address") || "").trim();
 const rawMode = (params.get("mode") || "all").trim().toLowerCase();
+const forceFresh = params.get("fresh") === "1";
 const customCategories = (params.get("categories") || "")
     .split(",")
     .map(s => s.trim().toLowerCase())
@@ -931,7 +931,15 @@ if (allowedKeys) {
     fullUrl.searchParams.delete("mode");
     fullUrl.searchParams.delete("categories");
     fullUrl.searchParams.delete("webmapId");
+
+    // Strip stale hazard/index query params so the full report runs a fresh spatial check
+    [
+        "bf", "fh", "er", "erBands", "inun", "inunBands",
+        "slr2050", "slr2100", "ls", "df0", "df12", "heat", "wfe", "sv"
+    ].forEach(k => fullUrl.searchParams.delete(k));
+
     fullUrl.searchParams.set("webmapId", DEFAULT_WEBMAP_ID);
+    fullUrl.searchParams.set("fresh", "1");
 
     const fullLink = document.getElementById("fullReportLink");
     fullLink.href = fullUrl.toString();
@@ -2268,7 +2276,10 @@ require([
         updateGuidanceSection([]);
         toggleLegendBox(false);
 
-        const initialFromUrl = hasArcadePayload(urlHazards) ? buildAssessmentsFromURL(urlHazards) : null;
+        const initialFromUrl = (!forceFresh && hasArcadePayload(urlHazards))
+            ? buildAssessmentsFromURL(urlHazards)
+            : null;
+
         if (initialFromUrl) {
             renderSummaryAndCards(initialFromUrl);
             toggleLegendBox(shouldShowLegend(initialFromUrl));
