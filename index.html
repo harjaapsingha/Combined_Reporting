@@ -1560,8 +1560,13 @@ function shouldShowLegend(assessments) {
         rawMode === "bushfire" || WEBMAP_ID === BUSHFIRE_WEBMAP_ID;
 
     if (isBushfireReport) {
-        return Array.isArray(assessments) && assessments.some(item => Boolean(item.visible));
+        return true;
     }
+
+    return Array.isArray(assessments) && assessments.some(item =>
+        item.evalType === "intersects" && Boolean(item.flagged || item.visible)
+    );
+}
 
     const bfFlagged = Array.isArray(assessments) && assessments.some(item => item.key === "bf" && item.flagged);
     const fhFlagged = Array.isArray(assessments) && assessments.some(item => item.key === "fh" && item.flagged);
