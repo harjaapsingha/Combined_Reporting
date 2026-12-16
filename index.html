@@ -1880,17 +1880,27 @@ function parseUrlDepthFallback(data) {
     let overallMaxRank = peakMatch ? floodDepthRank(peakMaxClass) : 999;
     let peakDepthMeters = 0;
 
-    for (const yr of targetYears) {
-        const yrPattern = new RegExp(
-            "\\b" + yr + "\\b\\s*:\\s*Max\\s+([^(\\s;]+)\\s*\\(\\s*Avg\\s*([0-9]+(?:\\.[0-9]+)?)\\s*m\\s*\\)",
-            "i"
-        );
-        const match = detail.match(yrPattern);
+    // Split on "|" or ";" so each year's chunk is parsed in isolation
+    const segments = detail.split(/[|;]+/).map(s => s.trim()).filter(Boolean);
 
-        if (match) {
-            const maxLabel = canonicalFloodDepthLabel(match[1].trim());
-            const avgDepth = Number(match[2]);
+    for (const yr of targetYears) {
+        const yrSeg = segments.find(seg => new RegExp("\\b" + yr + "\\b").test(seg));
+        if (!yrSeg) continue;
+
+        // Prefer explicit "Avg <num>m", otherwise first "<num>m" or "<num>" after the year
+        const avgSpecific = yrSeg.match(/\bAvg\s*([0-9]+(?:\.[0-9]+)?)\s*m?/i);
+        const afterYear = yrSeg.replace(new RegExp("^.*?\\b" + yr + "\\b\\s*[-:=]*\\s*", "i"), "");
+        const fallbackNum = afterYear.match(/([0-9]+(?:\.[0-9]+)?)\s*m?/i);
+        const rawNum = avgSpecific ? avgSpecific[1] : (fallbackNum ? fallbackNum[1] : null);
+
+        if (rawNum !== null) {
+            const avgDepth = Number(rawNum);
             const hasValidAvg = Number.isFinite(avgDepth);
+
+            const classMatch = yrSeg.match(/(?:>2\.0m|1\.0-2\.0m|0\.5-1\.0m|0\.3-0\.5m|0\.15-0\.3m|0\.01-0\.15m)/i);
+            const maxLabel = classMatch
+                ? canonicalFloodDepthLabel(classMatch[0])
+                : peakMaxClass;
 
             byYear[yr] = {
                 hasData: hasValidAvg,
@@ -1910,6 +1920,42 @@ function parseUrlDepthFallback(data) {
         }
     }
 
+    // Only use a single overall average if NO per-year values were found at all
+    const anyYearHasData = targetYears.some(yr => byYear[yr] && byYear[yr].hasData);
+    if (!anyYearHasData) {
+        const avgMatch = detail.match(/(?:\bAvg\s*)?([0-9]+(?:\.[0-9]+)?)\s*m/i);
+        const singleAvg = avgMatch ? Number(avgMatch[1]) : 0.25;
+        peakDepthMeters = singleAvg;
+
+        if (!peakMatch) {
+            for (const lbl of FLOOD_DEPTH_ORDER) {
+                if (detail.toLowerCase().includes(lbl.toLowerCase())) {
+                    peakMaxClass = lbl;
+                    break;
+                }
+            }
+        }
+
+        for (const yr of targetYears) {
+            byYear[yr] = {
+                hasData: true,
+                avgDepth: singleAvg,
+                maxLabel: peakMaxClass
+            };
+        }
+    }
+
+    const fallbackLabel = DEPTH_BAND_COLORS[peakMaxClass] ? peakMaxClass : "0.15-0.3m";
+
+    return {
+        hasBands: true,
+        peakDepthMeters,
+        peakMaxClass,
+        bands: [{ label: fallbackLabel, pct: 100 }],
+        yearSummary: detail,
+        byYear
+    };
+}
     const anyYearHasData = targetYears.some(yr => byYear[yr] && byYear[yr].hasData);
     if (!anyYearHasData) {
         const avgMatch = detail.match(/Avg\s*([0-9]+(?:\.[0-9]+)?)\s*m/i);
