@@ -934,13 +934,6 @@ if (titleTextEl) {
 document.title = activeMode.title;
 document.getElementById("reportSubtitle").textContent = activeMode.subtitle;
 
-if (rawMode === "flood" || WEBMAP_ID === FLOOD_WEBMAP_ID) {
-    document.documentElement.style.setProperty("--blue", "#C25926");
-    document.documentElement.style.setProperty("--dark-blue", "#8C3B14");
-    document.documentElement.style.setProperty("--light-blue", "#FFF8F2");
-    document.documentElement.style.setProperty("--border", "#EBCBB2");
-}
-
 if (allowedKeys) {
     const fullUrl = new URL(window.location.href);
     fullUrl.searchParams.delete("mode");
@@ -2461,6 +2454,24 @@ require([
         }
 
         const signedIn = await hasActiveSession();
+
+        // Always load the WebMap & MapView so the map renders even if individual layers require sign-in
+        try {
+            await webmap.load();
+            await view.when();
+            configureLegendLayers();
+
+            if (!webmap.layers.includes(highlightLayer)) {
+                webmap.add(highlightLayer);
+            }
+
+            if (initialFromUrl) {
+                applyLayerVisibilityFromAssessments(initialFromUrl);
+            }
+        } catch (mapErr) {
+            console.warn("WebMap load warning:", mapErr);
+        }
+
         if (!signedIn) {
             areaEl.textContent = "Sign in required";
             if (contextWrapper) contextWrapper.style.display = "none";
@@ -2470,7 +2481,7 @@ require([
                 renderSummaryAndCards(signedOutCards);
                 toggleLegendBox(shouldShowLegend(signedOutCards));
                 banner.innerHTML =
-                    "<span>Showing URL summary values. This WebMap is restricted to authorized groups — click <strong>Sign In</strong> to load the map and live spatial layers.</span>";
+                    "<span>Showing URL summary values. Some layers may require sign-in — click <strong>Sign In</strong> for full live spatial queries.</span>";
             } else {
                 const signedOutCards = markCardsSignInRequired(
                     ACTIVE_CONFIGS.map(cfg => ({
@@ -2488,7 +2499,7 @@ require([
                 renderSummaryAndCards(signedOutCards);
                 toggleLegendBox(false);
                 banner.innerHTML =
-                    "<span>This WebMap is shared privately with groups. Click <strong>Sign In</strong> above to access the map and run spatial assessment.</span>";
+                    "<span>This WebMap may include restricted layers. Click <strong>Sign In</strong> above to run live spatial assessment.</span>";
             }
             return;
         }
@@ -2502,18 +2513,6 @@ require([
         }
 
         try {
-            await webmap.load();
-            await view.when();
-            configureLegendLayers();
-
-            if (!webmap.layers.includes(highlightLayer)) {
-                webmap.add(highlightLayer);
-            }
-
-            if (initialFromUrl) {
-                applyLayerVisibilityFromAssessments(initialFromUrl);
-            }
-
             const cadastreLayer = findCadastre();
             if (!cadastreLayer) {
                 areaEl.textContent = "Not available";
@@ -2531,131 +2530,4 @@ require([
             query.num = 10;
 
             if (pid) {
-                const escapedPid = pid.replace(/'/g, "''");
-                query.where = isNaN(Number(pid))
-                    ? "PID = '" + escapedPid + "'"
-                    : "(PID = '" + escapedPid + "' OR PID = " + Number(pid) + ")";
-            } else {
-                const escapedAddr = address.replace(/'/g, "''").toUpperCase();
-                query.where = "UPPER(PROPERTY_ADDRESS) = '" + escapedAddr + "'";
-            }
-
-            let results = await cadastreLayer.queryFeatures(query);
-
-            if ((!results.features || !results.features.length) && !pid && address) {
-                const fallbackQuery = cadastreLayer.createQuery();
-                fallbackQuery.returnGeometry = true;
-                fallbackQuery.outFields = ["*"];
-                fallbackQuery.num = 10;
-                fallbackQuery.where = "UPPER(ADDRESS) = '" + address.replace(/'/g, "''").toUpperCase() + "'";
-                results = await cadastreLayer.queryFeatures(fallbackQuery);
-            }
-
-            if (!results.features || !results.features.length) {
-                areaEl.textContent = "Not available";
-                if (!initialFromUrl) {
-                    banner.textContent = "Property not found in Cadastre layer.";
-                    if (contextWrapper) contextWrapper.style.display = "none";
-                }
-                return;
-            }
-
-            const property = results.features[0];
-            const attrs = (property && property.attributes) || {};
-
-            if (!pid && attrs.PID != null && String(attrs.PID).trim() !== "") {
-                document.getElementById("pid").textContent = String(attrs.PID).trim();
-            }
-            if (!address) {
-                const resolvedAddress = attrs.PROPERTY_ADDRESS || attrs.ADDRESS || "";
-                if (String(resolvedAddress).trim() !== "") {
-                    document.getElementById("address").textContent = String(resolvedAddress).trim();
-                }
-            }
-
-            const parcelGeometry = property.geometry;
-            const parcelAreaSqM = computeAreaSqMeters(parcelGeometry);
-            areaEl.textContent = parcelAreaSqM > 0 ? formatArea(parcelAreaSqM) : "Not available";
-
-            highlightProperty(parcelGeometry);
-
-            if (initialFromUrl) {
-                await view.goTo({
-                    target: parcelGeometry,
-                    padding: { top: 55, bottom: 55, left: 55, right: 55 }
-                });
-                await enrichAssessmentsWithCoverage(initialFromUrl, parcelGeometry, parcelAreaSqM);
-            } else {
-                await runSpatialAssessment(parcelGeometry, parcelAreaSqM);
-            }
-        } catch (err) {
-            console.warn("Map/cadastre enrichment skipped:", err);
-            areaEl.textContent = "Not available";
-            if (!initialFromUrl) {
-                banner.textContent = isAuthError(err)
-                    ? "Sign in required to access restricted map or parcel data. Use the Sign In button above."
-                    : "Unable to complete spatial assessment for this property.";
-            }
-        }
-    }
-
-    const mapReady = findProperty();
-
-    window.printReport = async function() {
-        const buttons = document.querySelectorAll(".button");
-        const printImage = document.getElementById("printMapImage");
-
-        buttons.forEach(btn => {
-            const labelEl = btn.querySelector("span");
-            if (labelEl) {
-                labelEl.textContent = "Preparing map...";
-            } else {
-                btn.textContent = "Preparing map...";
-            }
-            btn.disabled = true;
-        });
-
-        try {
-            await mapReady;
-            await waitForMapIdle(6000);
-
-            const screenshot = await view.takeScreenshot({
-                format: "png"
-            });
-
-            printImage.src = screenshot.dataUrl;
-
-            await new Promise((resolve, reject) => {
-                if (printImage.complete && printImage.naturalWidth > 0) {
-                    resolve();
-                    return;
-                }
-                printImage.onload = resolve;
-                printImage.onerror = reject;
-            });
-
-            window.print();
-        } catch (error) {
-            console.error("Print error:", error);
-            alert("Unable to capture the map. Check the browser console.");
-        } finally {
-            buttons.forEach(btn => {
-                const labelEl = btn.querySelector("span");
-                if (labelEl) {
-                    labelEl.textContent = "PRINT / SAVE AS PDF";
-                } else {
-                    btn.textContent = "PRINT / SAVE AS PDF";
-                }
-                btn.disabled = false;
-            });
-        }
-    };
-
-    window.addEventListener("afterprint", function() {
-        view.resize();
-    });
-});
-</script>
-
-</body>
-</html>
+                const escapedPid = pid.
