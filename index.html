@@ -295,13 +295,6 @@ body {
     border-left-color: var(--index);
 }
 
-.hazard-card-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-}
-
 .hazard-card-title {
     font-size: 11px;
     color: var(--muted);
@@ -695,7 +688,7 @@ body {
             <span>Sign Out</span>
         </button>
 
-        <button type="button" class="button" onclick="printReport()">
+        <button type="button" id="printBtn" class="button" onclick="printReport()">
             <svg class="svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="6 9 6 2 18 2 18 9"/>
                 <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
@@ -863,7 +856,19 @@ const OAUTH_APP_ID = "CE0ZbRtQykE734Ev";
 const PORTAL_URL = "https://www.arcgis.com";
 const DEFAULT_WEBMAP_ID = "11a64cb3eb6f449fbdbf76afb8560580";
 const BUSHFIRE_WEBMAP_ID = "6e9a1a6387f64cd7a21d64dc15fee86e";
-const FLOOD_WEBMAP_ID = "a491e4285d39425e8e25df6b79152566";
+const FLOOD_WEBMAP_ID = "YOUR_FLOOD_WEBMAP_ID_HERE";
+
+const FLOOD_DEPTH_LAYER_NAME = "City of Hobart Major Flood Hazard Modelling Scenarios DepthClass";
+const FLOOD_EVENT_YEAR_FIELD = "event_year";
+const FLOOD_DEPTH_LABEL_FIELD = "depth_class_label";
+const FLOOD_DEPTH_ORDER = [
+    ">2.0m",
+    "1.0-2.0m",
+    "0.5-1.0m",
+    "0.3-0.5m",
+    "0.15-0.3m",
+    "0.01-0.15m"
+];
 
 const params = new URLSearchParams(window.location.search);
 
@@ -891,13 +896,6 @@ const REPORT_MODES = {
         webmapId: BUSHFIRE_WEBMAP_ID,
         keys: ["bf", "fh", "wfe", "sv"]
     },
-    flood: {
-        title: "Safer Hobart Flood Intelligence Report",
-        subtitle: "CITY OF HOBART | MAJOR FLOOD SCENARIOS & DEPTH ANALYSIS",
-        badge: "Filtered: Flood View",
-        webmapId: FLOOD_WEBMAP_ID,
-        keys: ["fl1", "fl200", "fl500", "fldDepth"]
-    },
     coastal: {
         title: "Safer Hobart Coastal Intelligence Report",
         subtitle: "CITY OF HOBART | COASTAL EROSION, INUNDATION & SEA LEVEL RISE",
@@ -918,6 +916,13 @@ const REPORT_MODES = {
         badge: "Filtered: Urban Heat View",
         webmapId: DEFAULT_WEBMAP_ID,
         keys: ["heat", "sv"]
+    },
+    flood: {
+        title: "Safer Hobart Flood Intelligence Report",
+        subtitle: "CITY OF HOBART | MAJOR SCENARIO & DEPTH ANALYSIS",
+        badge: "Filtered: Flood View",
+        webmapId: FLOOD_WEBMAP_ID,
+        keys: ["fl1", "fl200", "fl500", "fldDepth", "sv"]
     }
 };
 
@@ -978,42 +983,6 @@ const urlHazards = {
 };
 
 const HAZARD_CONFIGS = [
-    {
-        key: "fl1",
-        evalType: "intersects",
-        layerName: "Major 1pct Base",
-        title: "Major 1pct Base (1%)",
-        fields: ["OBJECTID"],
-        timeoutMs: 8000,
-        timeoutFallbackText: "Intersecting (area calculation unavailable)"
-    },
-    {
-        key: "fl200",
-        evalType: "intersects",
-        layerName: "Major 1in200 Base",
-        title: "Major 1in200 Base (0.5%)",
-        fields: ["OBJECTID"],
-        timeoutMs: 8000,
-        timeoutFallbackText: "Intersecting (area calculation unavailable)"
-    },
-    {
-        key: "fl500",
-        evalType: "intersects",
-        layerName: "Major 1in500 Base",
-        title: "Major 1in500 Base (0.2%)",
-        fields: ["OBJECTID"],
-        timeoutMs: 8000,
-        timeoutFallbackText: "Intersecting (area calculation unavailable)"
-    },
-    {
-        key: "fldDepth",
-        evalType: "intersects",
-        layerName: "City of Hobart Major Flood Hazard Modelling Scenarios DepthClass",
-        title: "Major Flood Depth",
-        fields: ["OBJECTID", "event_year", "depth_class_label"],
-        timeoutMs: 12000,
-        timeoutFallbackText: "Intersecting (area calculation unavailable)"
-    },
     {
         key: "bf",
         evalType: "intersects",
@@ -1096,6 +1065,42 @@ const HAZARD_CONFIGS = [
         timeoutFallbackText: "Intersecting (area calculation unavailable)"
     },
     {
+        key: "fl1",
+        evalType: "intersects",
+        layerName: "Major 1pct Base",
+        title: "Major 1pct Base (1% AEP)",
+        fields: ["OBJECTID"],
+        timeoutMs: 12000,
+        timeoutFallbackText: "Intersecting (area calculation unavailable)"
+    },
+    {
+        key: "fl200",
+        evalType: "intersects",
+        layerName: "Major 1in200 Base",
+        title: "Major 1in200 Base (0.5% AEP)",
+        fields: ["OBJECTID"],
+        timeoutMs: 12000,
+        timeoutFallbackText: "Intersecting (area calculation unavailable)"
+    },
+    {
+        key: "fl500",
+        evalType: "intersects",
+        layerName: "Major 1in500 Base",
+        title: "Major 1in500 Base (0.2% AEP)",
+        fields: ["OBJECTID"],
+        timeoutMs: 12000,
+        timeoutFallbackText: "Intersecting (area calculation unavailable)"
+    },
+    {
+        key: "fldDepth",
+        evalType: "intersects",
+        layerName: FLOOD_DEPTH_LAYER_NAME,
+        title: "Major Flood Depth",
+        fields: ["OBJECTID", FLOOD_EVENT_YEAR_FIELD, FLOOD_DEPTH_LABEL_FIELD],
+        timeoutMs: 15000,
+        timeoutFallbackText: "Intersecting modelled flood depth extent"
+    },
+    {
         key: "wfe",
         evalType: "centroid",
         layerName: "Hobart Wildfire Exposure Index SA1 Level",
@@ -1120,50 +1125,6 @@ const ACTIVE_CONFIGS = allowedKeys
     : HAZARD_CONFIGS;
 
 const hazardGuidance = {
-    fl1: {
-        heading: "Major 1pct Base (1% AEP) — Sample Information",
-        paragraphs: [
-            "Sample paragraph 1: This property intersects the Major 1pct Base flood scenario (1% annual exceedance probability)."
-        ],
-        bullets: [
-            "Sample action: Review floor levels, drainage paths, and emergency flood preparation plans."
-        ],
-        linkText: "Tasmanian State Emergency Service (SES)",
-        linkUrl: "https://www.ses.tas.gov.au/"
-    },
-    fl200: {
-        heading: "Major 1in200 Base (0.5% AEP) — Sample Information",
-        paragraphs: [
-            "Sample paragraph 1: This property intersects the Major 1in200 Base flood scenario (0.5% annual exceedance probability)."
-        ],
-        bullets: [
-            "Sample action: Check low-lying entries, sub-floor spaces, and overland flow routes."
-        ],
-        linkText: "Tasmanian State Emergency Service (SES)",
-        linkUrl: "https://www.ses.tas.gov.au/"
-    },
-    fl500: {
-        heading: "Major 1in500 Base (0.2% AEP) — Sample Information",
-        paragraphs: [
-            "Sample paragraph 1: This property intersects the Major 1in500 Base flood scenario (0.2% annual exceedance probability)."
-        ],
-        bullets: [
-            "Sample action: Keep property drainage clear and review long-term flood resilience options."
-        ],
-        linkText: "Resilient Hobart — City of Hobart",
-        linkUrl: "https://www.hobartcity.com.au/Services/Community-programs/Resilient-Hobart"
-    },
-    fldDepth: {
-        heading: "Major Flood Depth Modelling — Sample Information",
-        paragraphs: [
-            "Sample paragraph 1: Major flood depth modelling evaluates modelled water depth classes by event year across the intersecting flood footprint."
-        ],
-        bullets: [
-            "Sample action: MAX indicates the deepest depth class on the lot; Spatial Avg indicates the area-weighted average depth across the flooded footprint."
-        ],
-        linkText: "Resilient Hobart — City of Hobart",
-        linkUrl: "https://www.hobartcity.com.au/Services/Community-programs/Resilient-Hobart"
-    },
     bf: {
         heading: "Bushfire Prone Area — Sample Information",
         paragraphs: [
@@ -1268,6 +1229,50 @@ const hazardGuidance = {
         ],
         linkText: "Resilient Hobart — City of Hobart",
         linkUrl: "https://www.hobartcity.com.au/Services/Community-programs/Resilient-Hobart"
+    },
+    fl1: {
+        heading: "Major 1pct Base (1% AEP) — Sample Information",
+        paragraphs: [
+            "Sample paragraph 1: This parcel intersects the Major 1pct Base flood modelling scenario (1% annual exceedance probability)."
+        ],
+        bullets: [
+            "Sample action: Check floor levels, overland flow paths, and vulnerable assets exposed during major storm events."
+        ],
+        linkText: "Tasmanian State Emergency Service (SES)",
+        linkUrl: "https://www.ses.tas.gov.au/"
+    },
+    fl200: {
+        heading: "Major 1in200 Base (0.5% AEP) — Sample Information",
+        paragraphs: [
+            "Sample paragraph 1: This parcel intersects the Major 1in200 Base flood scenario (0.5% annual exceedance probability)."
+        ],
+        bullets: [
+            "Sample action: Review evacuation routes and property drainage ahead of severe rainfall warnings."
+        ],
+        linkText: "Tasmanian State Emergency Service (SES)",
+        linkUrl: "https://www.ses.tas.gov.au/"
+    },
+    fl500: {
+        heading: "Major 1in500 Base (0.2% AEP) — Sample Information",
+        paragraphs: [
+            "Sample paragraph 1: This parcel intersects the Major 1in500 Base flood scenario (0.2% annual exceedance probability)."
+        ],
+        bullets: [
+            "Sample action: Consider rare extreme flood extents when planning critical infrastructure or renovations."
+        ],
+        linkText: "Resilient Hobart — City of Hobart",
+        linkUrl: "https://www.hobartcity.com.au/Services/Community-programs/Resilient-Hobart"
+    },
+    fldDepth: {
+        heading: "Major Flood Depth — Sample Information",
+        paragraphs: [
+            "Sample paragraph 1: Modelled flood depth polygons intersect this property, showing maximum depth classes and area-weighted spatial average depths across event years."
+        ],
+        bullets: [
+            "Sample action: Compare maximum and spatial average depths against ground, sub-floor, and access elevations."
+        ],
+        linkText: "Tasmanian State Emergency Service (SES)",
+        linkUrl: "https://www.ses.tas.gov.au/"
     }
 };
 
@@ -1296,15 +1301,36 @@ function isYes(val) {
     return String(val || "").trim().toLowerCase() === "yes";
 }
 
+function normalizeFloodDepthLabel(lbl) {
+    return String(lbl || "").trim().toLowerCase().replace(/\s+/g, "");
+}
+
+function floodDepthToMeters(lbl) {
+    const n = normalizeFloodDepthLabel(lbl);
+    if (n === ">2.0m") return 2.0;
+    if (n === "1.0-2.0m") return 1.5;
+    if (n === "0.5-1.0m") return 0.75;
+    if (n === "0.3-0.5m") return 0.4;
+    if (n === "0.15-0.3m") return 0.225;
+    if (n === "0.01-0.15m") return 0.08;
+    return -1;
+}
+
+function floodDepthRank(lbl) {
+    const n = normalizeFloodDepthLabel(lbl);
+    const idx = FLOOD_DEPTH_ORDER.findIndex(item => normalizeFloodDepthLabel(item) === n);
+    return idx >= 0 ? idx : 999;
+}
+
 function getHazardIcon(key, flagged, evalType) {
     if (evalType === "centroid") {
         return `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>`;
     }
-    if (key === "fl1" || key === "fl200" || key === "fl500" || key === "fldDepth" || key === "er" || key === "inun" || key === "slr") {
-        return `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>`;
-    }
     if (key === "bf" || key === "fh") {
         return `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`;
+    }
+    if (key === "er" || key === "inun" || key === "slr" || key === "fl1" || key === "fl200" || key === "fl500" || key === "fldDepth") {
+        return `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>`;
     }
     if (key === "ls" || key === "df0" || key === "df12") {
         return `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>`;
@@ -1499,14 +1525,6 @@ function hasArcadePayload(data) {
 }
 
 function buildAssessmentsFromURL(data) {
-    const fl1Yes      = isYes(data.fl1);
-    const fl200Yes    = isYes(data.fl200);
-    const fl500Yes    = isYes(data.fl500);
-    const fldDepthYes = isYes(data.fldDepth);
-    const flCovText   = data.flCov !== "" && !Number.isNaN(Number(data.flCov))
-        ? "Combined major coverage: " + data.flCov + "%"
-        : "";
-
     const bfYes      = isYes(data.bf);
     const fhYes      = isYes(data.fh);
     const erYes      = isYes(data.er);
@@ -1518,6 +1536,20 @@ function buildAssessmentsFromURL(data) {
     const df0Yes     = isYes(data.df0);
     const df12Yes    = isYes(data.df12);
     const heatYes    = isYes(data.heat);
+
+    const fl1Yes      = isYes(data.fl1);
+    const fl200Yes    = isYes(data.fl200);
+    const fl500Yes    = isYes(data.fl500);
+    const fldDepthYes = isYes(data.fldDepth);
+
+    const flCovNum = Number(data.flCov);
+    const flCovText = Number.isFinite(flCovNum) && (fl1Yes || fl200Yes || fl500Yes || flCovNum > 0)
+        ? "Combined scenario coverage: " + flCovNum + "%"
+        : "";
+
+    const fldDepthDetailText = (data.fldDepthDetail && data.fldDepthDetail.toLowerCase() !== "none")
+        ? data.fldDepthDetail
+        : (fldDepthYes ? "Modelled depth polygons intersect parcel" : "No intersecting flood depth polygons");
 
     const erDetail = erYes
         ? (data.erBands && data.erBands.toLowerCase() !== "none" ? data.erBands : "Intersecting features")
@@ -1531,52 +1563,6 @@ function buildAssessmentsFromURL(data) {
     const svDisplay  = data.sv || "Not supplied";
 
     const allBuilt = [
-        {
-            key: "fl1",
-            evalType: "intersects",
-            layerName: "Major 1pct Base",
-            title: "Major 1pct Base (1%)",
-            status: fl1Yes ? "Yes" : "No",
-            detail: fl1Yes ? "Annual exceedance probability: 1%" : "Outside 1% AEP flood extent",
-            coverageText: fl1Yes && flCovText ? flCovText : "",
-            flagged: fl1Yes,
-            visible: fl1Yes
-        },
-        {
-            key: "fl200",
-            evalType: "intersects",
-            layerName: "Major 1in200 Base",
-            title: "Major 1in200 Base (0.5%)",
-            status: fl200Yes ? "Yes" : "No",
-            detail: fl200Yes ? "Annual exceedance probability: 0.5%" : "Outside 0.5% AEP flood extent",
-            coverageText: fl200Yes && flCovText ? flCovText : "",
-            flagged: fl200Yes,
-            visible: fl200Yes
-        },
-        {
-            key: "fl500",
-            evalType: "intersects",
-            layerName: "Major 1in500 Base",
-            title: "Major 1in500 Base (0.2%)",
-            status: fl500Yes ? "Yes" : "No",
-            detail: fl500Yes ? "Annual exceedance probability: 0.2%" : "Outside 0.2% AEP flood extent",
-            coverageText: fl500Yes && flCovText ? flCovText : "",
-            flagged: fl500Yes,
-            visible: fl500Yes
-        },
-        {
-            key: "fldDepth",
-            evalType: "intersects",
-            layerName: "City of Hobart Major Flood Hazard Modelling Scenarios DepthClass",
-            title: "Major Flood Depth",
-            status: fldDepthYes ? "Yes" : "No",
-            detail: fldDepthYes
-                ? (data.fldDepthDetail && data.fldDepthDetail.toLowerCase() !== "none" ? data.fldDepthDetail : "Intersecting flood depth modelled")
-                : "No intersecting major flood depth polygons",
-            coverageText: fldDepthYes && flCovText ? flCovText : "",
-            flagged: fldDepthYes,
-            visible: fldDepthYes
-        },
         {
             key: "bf",
             evalType: "intersects",
@@ -1677,6 +1663,50 @@ function buildAssessmentsFromURL(data) {
             visible: heatYes
         },
         {
+            key: "fl1",
+            evalType: "intersects",
+            layerName: "Major 1pct Base",
+            title: "Major 1pct Base (1% AEP)",
+            status: fl1Yes ? "Yes" : "No",
+            detail: "Annual exceedance probability: 1%",
+            coverageText: flCovText || (fl1Yes ? "Calculating parcel share..." : ""),
+            flagged: fl1Yes,
+            visible: fl1Yes
+        },
+        {
+            key: "fl200",
+            evalType: "intersects",
+            layerName: "Major 1in200 Base",
+            title: "Major 1in200 Base (0.5% AEP)",
+            status: fl200Yes ? "Yes" : "No",
+            detail: "Annual exceedance probability: 0.5%",
+            coverageText: flCovText || (fl200Yes ? "Calculating parcel share..." : ""),
+            flagged: fl200Yes,
+            visible: fl200Yes
+        },
+        {
+            key: "fl500",
+            evalType: "intersects",
+            layerName: "Major 1in500 Base",
+            title: "Major 1in500 Base (0.2% AEP)",
+            status: fl500Yes ? "Yes" : "No",
+            detail: "Annual exceedance probability: 0.2%",
+            coverageText: flCovText || (fl500Yes ? "Calculating parcel share..." : ""),
+            flagged: fl500Yes,
+            visible: fl500Yes
+        },
+        {
+            key: "fldDepth",
+            evalType: "intersects",
+            layerName: FLOOD_DEPTH_LAYER_NAME,
+            title: "Major Flood Depth",
+            status: fldDepthYes ? "Yes" : "No",
+            detail: fldDepthDetailText,
+            coverageText: fldDepthYes ? "Evaluating spatial depth & parcel share..." : "",
+            flagged: fldDepthYes,
+            visible: fldDepthYes
+        },
+        {
             key: "wfe",
             evalType: "centroid",
             layerName: "Hobart Wildfire Exposure Index SA1 Level",
@@ -1706,11 +1736,10 @@ function buildAssessmentsFromURL(data) {
 }
 
 function shouldShowLegend(assessments) {
-    const isBushfireOrFloodReport =
-        rawMode === "bushfire" || WEBMAP_ID === BUSHFIRE_WEBMAP_ID ||
-        rawMode === "flood" || WEBMAP_ID === FLOOD_WEBMAP_ID;
+    const isBushfireReport =
+        rawMode === "bushfire" || WEBMAP_ID === BUSHFIRE_WEBMAP_ID;
 
-    if (isBushfireOrFloodReport) {
+    if (isBushfireReport) {
         return true;
     }
 
@@ -1745,13 +1774,9 @@ function renderSummaryAndCards(assessments) {
         ? `<span class="mode-badge">${escapeHTML(activeMode.badge)}</span>`
         : "";
 
-    const covSuffix = (rawMode === "flood" && urlHazards.flCov !== "")
-        ? " · Combined major coverage: <strong>" + escapeHTML(urlHazards.flCov) + "%</strong>"
-        : "";
-
     banner.innerHTML =
         "<span><strong>" + flaggedCount + "</strong> of <strong>" + totalChecked + "</strong> evaluated hazard categories " +
-        "identified as intersecting the selected property." + covSuffix + "</span>" + badgeHtml;
+        "identified as intersecting the selected property.</span>" + badgeHtml;
 
     updateGuidanceSection(overlayItems);
     return flaggedCount;
@@ -2096,10 +2121,97 @@ require([
         };
     }
 
-    async function computeSingleCoverage(item, parcelGeometry, parcelAreaSqM) {
-        if (item.coverageText && !item.coverageText.startsWith("Calculating")) {
-            return;
+    function evaluateFloodDepthFeatures(features, parcelGeometry) {
+        const cleanParcel = stripZM(parcelGeometry);
+        const yearMap = new Map();
+
+        for (const df of features) {
+            const attrs = (df && df.attributes) || {};
+            const yrRaw = attrs[FLOOD_EVENT_YEAR_FIELD];
+            const depthRaw = attrs[FLOOD_DEPTH_LABEL_FIELD];
+
+            const yr = (yrRaw != null && String(yrRaw).trim() !== "")
+                ? String(yrRaw).trim()
+                : "Unspecified";
+            const depthLbl = (depthRaw != null && String(depthRaw).trim() !== "")
+                ? String(depthRaw).trim()
+                : "";
+
+            const dMeters = floodDepthToMeters(depthLbl);
+            if (dMeters < 0) continue;
+
+            const polyGeom = stripZM(df.geometry);
+            if (!polyGeom) continue;
+
+            let clipped = null;
+            try {
+                clipped = geometryEngine.intersect(cleanParcel, polyGeom);
+            } catch (e) {
+                clipped = null;
+            }
+            if (!clipped) continue;
+
+            const pieceArea = computeAreaSqMeters(clipped);
+            if (pieceArea <= 0) continue;
+
+            if (!yearMap.has(yr)) {
+                yearMap.set(yr, {
+                    year: yr,
+                    weightedSum: 0,
+                    areaSum: 0,
+                    maxRank: 999,
+                    maxLabel: depthLbl
+                });
+            }
+
+            const entry = yearMap.get(yr);
+            entry.weightedSum += dMeters * pieceArea;
+            entry.areaSum += pieceArea;
+
+            const r = floodDepthRank(depthLbl);
+            if (r < entry.maxRank) {
+                entry.maxRank = r;
+                entry.maxLabel = depthLbl;
+            }
         }
+
+        if (!yearMap.size) {
+            return null;
+        }
+
+        const sortedYears = Array.from(yearMap.values()).sort((a, b) => {
+            const numA = Number(a.year);
+            const numB = Number(b.year);
+            if (Number.isFinite(numA) && Number.isFinite(numB)) {
+                return numA - numB;
+            }
+            return a.year.localeCompare(b.year);
+        });
+
+        let overallMaxRank = 999;
+        let peakMaxClass = "None";
+        let peakDepthMeters = 0;
+        const summaryParts = [];
+
+        for (const y of sortedYears) {
+            if (y.maxRank < overallMaxRank) {
+                overallMaxRank = y.maxRank;
+                peakMaxClass = y.maxLabel;
+            }
+            const avgDepth = y.areaSum > 0 ? Number((y.weightedSum / y.areaSum).toFixed(2)) : 0;
+            if (avgDepth > peakDepthMeters) {
+                peakDepthMeters = avgDepth;
+            }
+            summaryParts.push(y.year + ": Max " + y.maxLabel + " (Avg " + avgDepth + "m)");
+        }
+
+        return {
+            detail: "Peak Max: " + peakMaxClass + " | " + summaryParts.join("; "),
+            coverageText: "Peak spatial avg: " + peakDepthMeters + " m (" + peakMaxClass + ")"
+        };
+    }
+
+    async function computeSingleCoverage(item, parcelGeometry, parcelAreaSqM) {
         const cfg = ACTIVE_CONFIGS.find(c => c.key === item.key);
         const layer = findLayer(item.layerName);
 
@@ -2111,7 +2223,9 @@ require([
         try {
             const queryFields = item.key === "slr"
                 ? ["OBJECTID", "TR2050_RU", "TR2100_RU"]
-                : ["OBJECTID"];
+                : (item.key === "fldDepth"
+                    ? ["OBJECTID", FLOOD_EVENT_YEAR_FIELD, FLOOD_DEPTH_LABEL_FIELD]
+                    : ["OBJECTID"]);
 
             let features = await queryIntersectingFeatures(
                 layer,
@@ -2129,6 +2243,15 @@ require([
                 });
             }
 
+            if (item.key === "fldDepth") {
+                const depthEval = evaluateFloodDepthFeatures(features, parcelGeometry);
+                if (depthEval) {
+                    item.detail = depthEval.detail;
+                    item.coverageText = depthEval.coverageText;
+                    return;
+                }
+            }
+
             const share = computeOverlayShare(parcelGeometry, parcelAreaSqM, features);
             item.coverageText = share
                 ? share.text
@@ -2144,7 +2267,7 @@ require([
     async function enrichAssessmentsWithCoverage(assessments, parcelGeometry, parcelAreaSqM) {
         if (!parcelGeometry || parcelAreaSqM <= 0) {
             for (const item of assessments) {
-                if (item.evalType === "intersects" && item.flagged && (!item.coverageText || item.coverageText.startsWith("Calculating"))) {
+                if (item.evalType === "intersects" && item.flagged) {
                     item.coverageText = "Parcel area unavailable for share calculation";
                 }
             }
@@ -2330,30 +2453,6 @@ require([
                     };
                 }
 
-                if (cfg.key === "fldDepth") {
-                    const intersects = features.length > 0;
-                    layer.visible = intersects;
-                    const years = uniqueValues(features, "event_year");
-                    const labels = uniqueValues(features, "depth_class_label");
-                    const parts = [];
-                    if (labels.length) parts.push("Classes: " + labels.join(", "));
-                    if (years.length) parts.push("Years: " + years.join(", "));
-
-                    return {
-                        key: cfg.key,
-                        evalType: "intersects",
-                        layerName: cfg.layerName,
-                        title: cfg.title,
-                        status: intersects ? "Yes" : "No",
-                        detail: intersects
-                            ? (parts.length ? parts.join(" | ") : features.length + " intersecting features")
-                            : "No intersecting major flood depth polygons",
-                        coverageText: intersects ? "Calculating parcel share..." : "",
-                        flagged: intersects,
-                        visible: intersects
-                    };
-                }
-
                 const intersects = features.length > 0;
                 layer.visible = intersects;
 
@@ -2420,9 +2519,7 @@ require([
             if (item.evalType === "intersects" && item.flagged) {
                 return {
                     ...item,
-                    coverageText: item.coverageText && !item.coverageText.startsWith("Calculating")
-                        ? item.coverageText
-                        : "Sign in to calculate parcel share"
+                    coverageText: item.coverageText || "Sign in to calculate parcel share"
                 };
             }
             return {
@@ -2454,24 +2551,6 @@ require([
         }
 
         const signedIn = await hasActiveSession();
-
-        // Always load the WebMap & MapView so the map renders even if individual layers require sign-in
-        try {
-            await webmap.load();
-            await view.when();
-            configureLegendLayers();
-
-            if (!webmap.layers.includes(highlightLayer)) {
-                webmap.add(highlightLayer);
-            }
-
-            if (initialFromUrl) {
-                applyLayerVisibilityFromAssessments(initialFromUrl);
-            }
-        } catch (mapErr) {
-            console.warn("WebMap load warning:", mapErr);
-        }
-
         if (!signedIn) {
             areaEl.textContent = "Sign in required";
             if (contextWrapper) contextWrapper.style.display = "none";
@@ -2481,7 +2560,7 @@ require([
                 renderSummaryAndCards(signedOutCards);
                 toggleLegendBox(shouldShowLegend(signedOutCards));
                 banner.innerHTML =
-                    "<span>Showing URL summary values. Some layers may require sign-in — click <strong>Sign In</strong> for full live spatial queries.</span>";
+                    "<span>Showing URL summary values. This WebMap is restricted to authorized groups — click <strong>Sign In</strong> to load the map and live spatial layers.</span>";
             } else {
                 const signedOutCards = markCardsSignInRequired(
                     ACTIVE_CONFIGS.map(cfg => ({
@@ -2499,7 +2578,7 @@ require([
                 renderSummaryAndCards(signedOutCards);
                 toggleLegendBox(false);
                 banner.innerHTML =
-                    "<span>This WebMap may include restricted layers. Click <strong>Sign In</strong> above to run live spatial assessment.</span>";
+                    "<span>This WebMap is shared privately with groups. Click <strong>Sign In</strong> above to access the map and run spatial assessment.</span>";
             }
             return;
         }
@@ -2513,6 +2592,18 @@ require([
         }
 
         try {
+            await webmap.load();
+            await view.when();
+            configureLegendLayers();
+
+            if (!webmap.layers.includes(highlightLayer)) {
+                webmap.add(highlightLayer);
+            }
+
+            if (initialFromUrl) {
+                applyLayerVisibilityFromAssessments(initialFromUrl);
+            }
+
             const cadastreLayer = findCadastre();
             if (!cadastreLayer) {
                 areaEl.textContent = "Not available";
@@ -2530,4 +2621,132 @@ require([
             query.num = 10;
 
             if (pid) {
-                const escapedPid = pid.
+                const escapedPid = pid.replace(/'/g, "''");
+                query.where = isNaN(Number(pid))
+                    ? "PID = '" + escapedPid + "'"
+                    : "(PID = '" + escapedPid + "' OR PID = " + Number(pid) + ")";
+            } else {
+                const escapedAddr = address.replace(/'/g, "''").toUpperCase();
+                query.where = "UPPER(PROPERTY_ADDRESS) = '" + escapedAddr + "'";
+            }
+
+            let results = await cadastreLayer.queryFeatures(query);
+
+            if ((!results.features || !results.features.length) && !pid && address) {
+                const fallbackQuery = cadastreLayer.createQuery();
+                fallbackQuery.returnGeometry = true;
+                fallbackQuery.outFields = ["*"];
+                fallbackQuery.num = 10;
+                fallbackQuery.where = "UPPER(ADDRESS) = '" + address.replace(/'/g, "''").toUpperCase() + "'";
+                results = await cadastreLayer.queryFeatures(fallbackQuery);
+            }
+
+            if (!results.features || !results.features.length) {
+                areaEl.textContent = "Not available";
+                if (!initialFromUrl) {
+                    banner.textContent = "Property not found in Cadastre layer.";
+                    if (contextWrapper) contextWrapper.style.display = "none";
+                }
+                return;
+            }
+
+            const property = results.features[0];
+            const attrs = (property && property.attributes) || {};
+
+            if (!pid && attrs.PID != null && String(attrs.PID).trim() !== "") {
+                document.getElementById("pid").textContent = String(attrs.PID).trim();
+            }
+            if (!address) {
+                const resolvedAddress = attrs.PROPERTY_ADDRESS || attrs.ADDRESS || "";
+                if (String(resolvedAddress).trim() !== "") {
+                    document.getElementById("address").textContent = String(resolvedAddress).trim();
+                }
+            }
+
+            const parcelGeometry = property.geometry;
+            const parcelAreaSqM = computeAreaSqMeters(parcelGeometry);
+            areaEl.textContent = parcelAreaSqM > 0 ? formatArea(parcelAreaSqM) : "Not available";
+
+            highlightProperty(parcelGeometry);
+
+            if (initialFromUrl) {
+                await view.goTo({
+                    target: parcelGeometry,
+                    padding: { top: 55, bottom: 55, left: 55, right: 55 }
+                });
+                await enrichAssessmentsWithCoverage(initialFromUrl, parcelGeometry, parcelAreaSqM);
+            } else {
+                await runSpatialAssessment(parcelGeometry, parcelAreaSqM);
+            }
+        } catch (err) {
+            console.warn("Map/cadastre enrichment skipped:", err);
+            areaEl.textContent = "Not available";
+            if (!initialFromUrl) {
+                banner.textContent = isAuthError(err)
+                    ? "Sign in required to access restricted map or parcel data. Use the Sign In button above."
+                    : "Unable to complete spatial assessment for this property.";
+            }
+        }
+    }
+
+    const mapReady = findProperty();
+
+    window.printReport = async function() {
+        const btn = document.getElementById("printBtn");
+        const printImage = document.getElementById("printMapImage");
+
+        if (btn) {
+            const labelEl = btn.querySelector("span");
+            if (labelEl) {
+                labelEl.textContent = "Preparing map...";
+            } else {
+                btn.textContent = "Preparing map...";
+            }
+            btn.disabled = true;
+        }
+
+        try {
+            await mapReady;
+            await waitForMapIdle(6000);
+
+            const screenshot = await view.takeScreenshot({
+                format: "png"
+            });
+
+            printImage.src = screenshot.dataUrl;
+
+            await new Promise((resolve, reject) => {
+                if (printImage.complete && printImage.naturalWidth > 0) {
+                    resolve();
+                    return;
+                }
+                printImage.onload = resolve;
+                printImage.onerror = reject;
+            });
+        } catch (error) {
+            console.warn("Map screenshot fallback to standard print:", error);
+            if (printImage) {
+                printImage.removeAttribute("src");
+            }
+        } finally {
+            if (btn) {
+                const labelEl = btn.querySelector("span");
+                if (labelEl) {
+                    labelEl.textContent = "PRINT / SAVE AS PDF";
+                } else {
+                    btn.textContent = "PRINT / SAVE AS PDF";
+                }
+                btn.disabled = false;
+            }
+            window.print();
+        }
+    };
+
+    window.addEventListener("afterprint", function() {
+        view.resize();
+    });
+});
+</script>
+
+</body>
+</html>
