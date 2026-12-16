@@ -295,6 +295,13 @@ body {
     border-left-color: var(--index);
 }
 
+.hazard-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
 .hazard-card-title {
     font-size: 11px;
     color: var(--muted);
@@ -331,151 +338,6 @@ body {
     color: var(--text);
     margin-top: 5px;
     font-variant-numeric: tabular-nums;
-}
-
-/* Flood Depth Breakdown & Human-Scale Gauge */
-.depth-panel {
-    margin-top: 16px;
-    padding: 16px;
-    border: 1px solid #EBCBB2;
-    border-left: 4px solid #C25926;
-    border-radius: 8px;
-    background: #FFFBF7;
-}
-
-.depth-panel-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 12px;
-}
-
-.depth-panel-title {
-    font-size: 12px;
-    font-weight: bold;
-    color: #9E331E;
-    letter-spacing: .3px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.depth-panel-pill {
-    font-size: 11px;
-    font-weight: bold;
-    color: #9E331E;
-    background: #FCEBE7;
-    border: 1px solid #E8A692;
-    padding: 3px 9px;
-    border-radius: 999px;
-    font-variant-numeric: tabular-nums;
-}
-
-.depth-grid {
-    display: grid;
-    grid-template-columns: 1.45fr 1fr;
-    gap: 16px;
-    align-items: stretch;
-}
-
-.depth-box {
-    background: white;
-    border: 1px solid #F0E4DC;
-    border-radius: 6px;
-    padding: 12px 14px;
-}
-
-.depth-box-label {
-    font-size: 11px;
-    font-weight: bold;
-    color: var(--dark-blue);
-    margin-bottom: 8px;
-}
-
-.stacked-bar {
-    display: flex;
-    width: 100%;
-    height: 18px;
-    border-radius: 999px;
-    overflow: hidden;
-    background: #EDF2F7;
-    border: 1px solid #DCE6E9;
-}
-
-.stacked-seg {
-    height: 100%;
-    transition: width 0.25s ease;
-}
-
-.depth-legend-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 12px;
-    margin-top: 10px;
-}
-
-.depth-legend-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 11px;
-    color: var(--text);
-    font-variant-numeric: tabular-nums;
-}
-
-.depth-swatch {
-    width: 10px;
-    height: 10px;
-    border-radius: 2px;
-    flex-shrink: 0;
-}
-
-.depth-year-meta {
-    margin-top: 10px;
-    padding-top: 8px;
-    border-top: 1px solid #F0E4DC;
-    font-size: 11px;
-    color: var(--muted);
-    line-height: 1.45;
-}
-
-.gauge-wrap {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.gauge-svg {
-    width: 76px;
-    height: 118px;
-    flex-shrink: 0;
-}
-
-.gauge-readout {
-    flex: 1;
-}
-
-.gauge-peak {
-    font-size: 18px;
-    font-weight: bold;
-    color: #9E331E;
-    font-variant-numeric: tabular-nums;
-}
-
-.gauge-ref {
-    font-size: 12px;
-    font-weight: bold;
-    color: var(--dark-blue);
-    margin-top: 2px;
-}
-
-.gauge-desc {
-    font-size: 11px;
-    color: var(--muted);
-    margin-top: 4px;
-    line-height: 1.4;
 }
 
 .sub-section-title {
@@ -598,8 +460,6 @@ body {
     height: 430px;
     border-radius: 6px;
     overflow: hidden;
-    border: 1px solid var(--border);
-    background: #F4F7F9;
 }
 
 #printMapImage {
@@ -692,8 +552,7 @@ body {
 
 @media (max-width: 650px) {
     .grid-2,
-    .property-grid,
-    .depth-grid {
+    .property-grid {
         grid-template-columns: 1fr;
     }
 
@@ -770,9 +629,7 @@ body {
     .section,
     .header,
     .legend-box,
-    .footer,
-    .depth-panel,
-    .depth-box {
+    .footer {
         break-inside: avoid;
     }
 
@@ -838,7 +695,7 @@ body {
             <span>Sign Out</span>
         </button>
 
-        <button type="button" id="printBtn" class="button" onclick="printReport()">
+        <button type="button" class="button" onclick="printReport()">
             <svg class="svg-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="6 9 6 2 18 2 18 9"/>
                 <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
@@ -933,8 +790,6 @@ body {
 
         <div class="grid-2" id="hazardGrid"></div>
 
-        <div id="depthBreakdownContainer" style="display: none;"></div>
-
         <div id="contextWrapper" style="display: none;">
             <div class="sub-section-title">
                 <svg class="svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1008,28 +863,6 @@ const OAUTH_APP_ID = "CE0ZbRtQykE734Ev";
 const PORTAL_URL = "https://www.arcgis.com";
 const DEFAULT_WEBMAP_ID = "11a64cb3eb6f449fbdbf76afb8560580";
 const BUSHFIRE_WEBMAP_ID = "6e9a1a6387f64cd7a21d64dc15fee86e";
-const FLOOD_WEBMAP_ID = "YOUR_FLOOD_WEBMAP_ID_HERE";
-
-const FLOOD_DEPTH_LAYER_NAME = "City of Hobart Major Flood Hazard Modelling Scenarios DepthClass";
-const FLOOD_EVENT_YEAR_FIELD = "event_year";
-const FLOOD_DEPTH_LABEL_FIELD = "depth_class_label";
-const FLOOD_DEPTH_ORDER = [
-    ">2.0m",
-    "1.0-2.0m",
-    "0.5-1.0m",
-    "0.3-0.5m",
-    "0.15-0.3m",
-    "0.01-0.15m"
-];
-
-const DEPTH_BAND_COLORS = {
-    "0.01-0.15m": "#7CC6FE",
-    "0.15-0.3m": "#4EA8DE",
-    "0.3-0.5m": "#E07A3D",
-    "0.5-1.0m": "#D14932",
-    "1.0-2.0m": "#9E2A2B",
-    ">2.0m": "#5E1620"
-};
 
 const params = new URLSearchParams(window.location.search);
 
@@ -1077,28 +910,12 @@ const REPORT_MODES = {
         badge: "Filtered: Urban Heat View",
         webmapId: DEFAULT_WEBMAP_ID,
         keys: ["heat", "sv"]
-    },
-    flood: {
-        title: "Safer Hobart Flood Intelligence Report",
-        subtitle: "CITY OF HOBART | MAJOR SCENARIO & DEPTH ANALYSIS",
-        badge: "Filtered: Flood View",
-        webmapId: FLOOD_WEBMAP_ID,
-        keys: ["fl1", "fl200", "fl500", "fldDepth"]
     }
 };
 
 const activeMode = REPORT_MODES[rawMode] || REPORT_MODES.all;
 const allowedKeys = customCategories.length ? customCategories : activeMode.keys;
-
-function resolveWebMapId(candidateId) {
-    const cleaned = String(candidateId || "").trim();
-    if (!cleaned || cleaned === "YOUR_FLOOD_WEBMAP_ID_HERE") {
-        return DEFAULT_WEBMAP_ID;
-    }
-    return cleaned;
-}
-
-const WEBMAP_ID = resolveWebMapId(params.get("webmapId") || activeMode.webmapId || DEFAULT_WEBMAP_ID);
+const WEBMAP_ID = (params.get("webmapId") || activeMode.webmapId || DEFAULT_WEBMAP_ID).trim();
 
 const titleTextEl = document.querySelector("#reportTitle span");
 if (titleTextEl) {
@@ -1117,8 +934,7 @@ if (allowedKeys) {
 
     [
         "bf", "fh", "er", "erBands", "inun", "inunBands",
-        "slr2050", "slr2100", "ls", "df0", "df12", "heat", "wfe", "sv",
-        "fl1", "fl200", "fl500", "flCov", "fldDepth", "fldDepthDetail"
+        "slr2050", "slr2100", "ls", "df0", "df12", "heat", "wfe", "sv"
     ].forEach(k => fullUrl.searchParams.delete(k));
 
     fullUrl.searchParams.set("webmapId", DEFAULT_WEBMAP_ID);
@@ -1143,13 +959,7 @@ const urlHazards = {
     df12: (params.get("df12") || "").trim(),
     heat: (params.get("heat") || "").trim(),
     wfe: (params.get("wfe") || "").trim(),
-    sv: (params.get("sv") || "").trim(),
-    fl1: (params.get("fl1") || "").trim(),
-    fl200: (params.get("fl200") || "").trim(),
-    fl500: (params.get("fl500") || "").trim(),
-    flCov: (params.get("flCov") || "").trim(),
-    fldDepth: (params.get("fldDepth") || "").trim(),
-    fldDepthDetail: (params.get("fldDepthDetail") || "").trim()
+    sv: (params.get("sv") || "").trim()
 };
 
 const HAZARD_CONFIGS = [
@@ -1233,42 +1043,6 @@ const HAZARD_CONFIGS = [
         fields: ["OBJECTID"],
         timeoutMs: 12000,
         timeoutFallbackText: "Intersecting (area calculation unavailable)"
-    },
-    {
-        key: "fl1",
-        evalType: "intersects",
-        layerName: "Major 1pct Base",
-        title: "Major 1pct Base (1% AEP)",
-        fields: ["OBJECTID"],
-        timeoutMs: 12000,
-        timeoutFallbackText: "Intersecting (area calculation unavailable)"
-    },
-    {
-        key: "fl200",
-        evalType: "intersects",
-        layerName: "Major 1in200 Base",
-        title: "Major 1in200 Base (0.5% AEP)",
-        fields: ["OBJECTID"],
-        timeoutMs: 12000,
-        timeoutFallbackText: "Intersecting (area calculation unavailable)"
-    },
-    {
-        key: "fl500",
-        evalType: "intersects",
-        layerName: "Major 1in500 Base",
-        title: "Major 1in500 Base (0.2% AEP)",
-        fields: ["OBJECTID"],
-        timeoutMs: 12000,
-        timeoutFallbackText: "Intersecting (area calculation unavailable)"
-    },
-    {
-        key: "fldDepth",
-        evalType: "intersects",
-        layerName: FLOOD_DEPTH_LAYER_NAME,
-        title: "Major Flood Depth",
-        fields: ["OBJECTID", FLOOD_EVENT_YEAR_FIELD, FLOOD_DEPTH_LABEL_FIELD],
-        timeoutMs: 15000,
-        timeoutFallbackText: "Intersecting modelled flood depth extent"
     },
     {
         key: "wfe",
@@ -1399,50 +1173,6 @@ const hazardGuidance = {
         ],
         linkText: "Resilient Hobart — City of Hobart",
         linkUrl: "https://www.hobartcity.com.au/Services/Community-programs/Resilient-Hobart"
-    },
-    fl1: {
-        heading: "Major 1pct Base (1% AEP) — Sample Information",
-        paragraphs: [
-            "Sample paragraph 1: This parcel intersects the Major 1pct Base flood modelling scenario (1% annual exceedance probability)."
-        ],
-        bullets: [
-            "Sample action: Check floor levels, overland flow paths, and vulnerable assets exposed during major storm events."
-        ],
-        linkText: "Tasmanian State Emergency Service (SES)",
-        linkUrl: "https://www.ses.tas.gov.au/"
-    },
-    fl200: {
-        heading: "Major 1in200 Base (0.5% AEP) — Sample Information",
-        paragraphs: [
-            "Sample paragraph 1: This parcel intersects the Major 1in200 Base flood scenario (0.5% annual exceedance probability)."
-        ],
-        bullets: [
-            "Sample action: Review evacuation routes and property drainage ahead of severe rainfall warnings."
-        ],
-        linkText: "Tasmanian State Emergency Service (SES)",
-        linkUrl: "https://www.ses.tas.gov.au/"
-    },
-    fl500: {
-        heading: "Major 1in500 Base (0.2% AEP) — Sample Information",
-        paragraphs: [
-            "Sample paragraph 1: This parcel intersects the Major 1in500 Base flood scenario (0.2% annual exceedance probability)."
-        ],
-        bullets: [
-            "Sample action: Consider rare extreme flood extents when planning critical infrastructure or renovations."
-        ],
-        linkText: "Resilient Hobart — City of Hobart",
-        linkUrl: "https://www.hobartcity.com.au/Services/Community-programs/Resilient-Hobart"
-    },
-    fldDepth: {
-        heading: "Major Flood Depth — Sample Information",
-        paragraphs: [
-            "Sample paragraph 1: Modelled flood depth polygons intersect this property, showing maximum depth classes, depth-band footprint share, and area-weighted spatial average depths across event years."
-        ],
-        bullets: [
-            "Sample action: Compare peak and spatial average water depths against ground, sub-floor, vehicle access, and electrical thresholds."
-        ],
-        linkText: "Tasmanian State Emergency Service (SES)",
-        linkUrl: "https://www.ses.tas.gov.au/"
     }
 };
 
@@ -1471,199 +1201,6 @@ function isYes(val) {
     return String(val || "").trim().toLowerCase() === "yes";
 }
 
-function normalizeFloodDepthLabel(lbl) {
-    return String(lbl || "").trim().toLowerCase().replace(/\s+/g, "");
-}
-
-function canonicalFloodDepthLabel(lbl) {
-    const n = normalizeFloodDepthLabel(lbl);
-    const match = FLOOD_DEPTH_ORDER.find(item => normalizeFloodDepthLabel(item) === n);
-    return match || String(lbl || "").trim();
-}
-
-function floodDepthToMeters(lbl) {
-    const n = normalizeFloodDepthLabel(lbl);
-    if (n === ">2.0m") return 2.0;
-    if (n === "1.0-2.0m") return 1.5;
-    if (n === "0.5-1.0m") return 0.75;
-    if (n === "0.3-0.5m") return 0.4;
-    if (n === "0.15-0.3m") return 0.225;
-    if (n === "0.01-0.15m") return 0.08;
-    return -1;
-}
-
-function floodDepthRank(lbl) {
-    const n = normalizeFloodDepthLabel(lbl);
-    const idx = FLOOD_DEPTH_ORDER.findIndex(item => normalizeFloodDepthLabel(item) === n);
-    return idx >= 0 ? idx : 999;
-}
-
-function getHumanScaleInfo(depthMeters, hasData = true) {
-    if (!hasData) {
-        return {
-            markerLabel: "No data",
-            benchmark: "Not modelled for year",
-            description: "No intersecting flood depth record for this scenario year.",
-            waterRatio: 0
-        };
-    }
-    const d = Number(depthMeters) || 0;
-    if (d <= 0) {
-        return {
-            markerLabel: "0.00 m",
-            benchmark: "No modelled water depth",
-            description: "No standing flood depth recorded for this year.",
-            waterRatio: 0
-        };
-    }
-    if (d < 0.15) {
-        return {
-            markerLabel: d.toFixed(2) + " m",
-            benchmark: "Ankle / kerb height",
-            description: "Shallow surface runoff; typically below most vehicle floorpans and standard thresholds.",
-            waterRatio: Math.max(0.12, Math.min(0.25, (d / 0.15) * 0.22))
-        };
-    }
-    if (d < 0.30) {
-        return {
-            markerLabel: d.toFixed(2) + " m",
-            benchmark: "Mid-calf / vehicle floorpan",
-            description: "Can enter low-clearance vehicles or cause stalling; check yard drainage and low entries.",
-            waterRatio: 0.25 + ((d - 0.15) / 0.15) * 0.20
-        };
-    }
-    if (d < 0.50) {
-        return {
-            markerLabel: d.toFixed(2) + " m",
-            benchmark: "Knee height / sub-floor risk",
-            description: "Hazardous to drive or walk through; can reach sub-floor vents, air-con units, or low doors.",
-            waterRatio: 0.45 + ((d - 0.30) / 0.20) * 0.22
-        };
-    }
-    if (d < 1.00) {
-        return {
-            markerLabel: d.toFixed(2) + " m",
-            benchmark: "Mid-thigh / floor-level inundation",
-            description: "High hazard; water can enter ground-floor rooms and reach electrical outlets or appliances.",
-            waterRatio: 0.67 + ((d - 0.50) / 0.50) * 0.23
-        };
-    }
-    return {
-        markerLabel: d.toFixed(2) + " m",
-        benchmark: "Waist height or deeper",
-        description: "Severe flood depth; significant structural, electrical, and property access risk.",
-        waterRatio: Math.min(1.0, 0.90 + Math.min(0.10, (d - 1.0) * 0.10))
-    };
-}
-
-function renderSingleYearGaugeCard(yearLabel, yearObj) {
-    const hasData = Boolean(yearObj && yearObj.hasData);
-    const avgDepth = hasData ? Number(yearObj.avgDepth) || 0 : 0;
-    const maxClass = hasData && yearObj.maxLabel ? yearObj.maxLabel : "—";
-    const scaleInfo = getHumanScaleInfo(avgDepth, hasData);
-
-    const gaugeHeight = 84;
-    const waterHeight = hasData ? Math.round(scaleInfo.waterRatio * gaugeHeight) : 0;
-    const waterY = 22 + (gaugeHeight - waterHeight);
-
-    return `
-        <div class="depth-box" style="margin-bottom:0;">
-            <div class="depth-box-label" style="display:flex; justify-content:space-between; align-items:center;">
-                <span>${escapeHTML(yearLabel)} Spatial Avg</span>
-                <span style="font-weight:700; color:#155B78;">Max: ${escapeHTML(maxClass)}</span>
-            </div>
-            <div class="gauge-wrap">
-                <svg class="gauge-svg" viewBox="0 0 76 118" aria-hidden="true">
-                    <rect x="8" y="22" width="44" height="84" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5"/>
-                    ${waterHeight > 0 ? `<rect x="9" y="${waterY}" width="42" height="${Math.max(2, waterHeight - 1)}" rx="3" fill="#38BDF8" fill-opacity="0.55"/>` : ""}
-                    <line x1="8" y1="22" x2="52" y2="22" stroke="#9E2A2B" stroke-width="1.2" stroke-dasharray="2 2"/>
-                    <line x1="8" y1="64" x2="52" y2="64" stroke="#E07A3D" stroke-width="1.2" stroke-dasharray="2 2"/>
-                    <line x1="8" y1="89" x2="52" y2="89" stroke="#4EA8DE" stroke-width="1.2" stroke-dasharray="2 2"/>
-                    <text x="56" y="25" font-size="8" fill="#9E2A2B" font-weight="bold">1.0m+</text>
-                    <text x="56" y="67" font-size="8" fill="#C25926" font-weight="bold">0.5m</text>
-                    <text x="56" y="92" font-size="8" fill="#155B78" font-weight="bold">0.2m</text>
-                    <text x="8" y="115" font-size="8" fill="#71818A">Ground (0m)</text>
-                </svg>
-                <div class="gauge-readout">
-                    <div class="gauge-peak">${escapeHTML(scaleInfo.markerLabel)}</div>
-                    <div class="gauge-ref">${escapeHTML(scaleInfo.benchmark)}</div>
-                    <div class="gauge-desc">${escapeHTML(scaleInfo.description)}</div>
-                </div>
-            </div>
-        </div>
-    `;
-}
-
-function renderDepthBreakdownPanel(depthData) {
-    const container = document.getElementById("depthBreakdownContainer");
-    if (!container) return;
-
-    if (!depthData || !depthData.hasBands) {
-        container.style.display = "none";
-        container.innerHTML = "";
-        return;
-    }
-
-    const byYear = depthData.byYear || {};
-    const targetYears = ["2026", "2050", "2100"];
-
-    const gaugesHtml = targetYears.map(yr =>
-        renderSingleYearGaugeCard(yr, byYear[yr] || null)
-    ).join("");
-
-    const segmentsHtml = depthData.bands
-        .filter(b => b.pct > 0)
-        .map(b => {
-            const color = DEPTH_BAND_COLORS[b.label] || "#4EA8DE";
-            return `<div class="stacked-seg" style="width:${b.pct.toFixed(1)}%; background:${color};" title="${escapeHTML(b.label)}: ${b.pct.toFixed(1)}%"></div>`;
-        })
-        .join("");
-
-    const legendHtml = depthData.bands
-        .filter(b => b.pct > 0)
-        .map(b => {
-            const color = DEPTH_BAND_COLORS[b.label] || "#4EA8DE";
-            return `
-                <span class="depth-legend-item">
-                    <span class="depth-swatch" style="background:${color};"></span>
-                    <span>${escapeHTML(b.label)} (${b.pct.toFixed(1)}%)</span>
-                </span>
-            `;
-        })
-        .join("");
-
-    const yearMetaHtml = depthData.yearSummary
-        ? `<div class="depth-year-meta">${escapeHTML(depthData.yearSummary)}</div>`
-        : "";
-
-    container.style.display = "";
-    container.innerHTML = `
-        <div class="depth-panel">
-            <div class="depth-panel-header">
-                <div class="depth-panel-title">
-                    <svg class="svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>
-                        <path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>
-                    </svg>
-                    <span>FLOOD DEPTH FOOTPRINT &amp; SCENARIO GAUGES (2026 / 2050 / 2100)</span>
-                </div>
-                <span class="depth-panel-pill">Peak Avg: ${escapeHTML(String(depthData.peakDepthMeters))} m · Max Class: ${escapeHTML(depthData.peakMaxClass)}</span>
-            </div>
-
-            <div class="depth-box" style="margin-bottom:12px;">
-                <div class="depth-box-label">Depth-Zone Share of Flooded Footprint</div>
-                <div class="stacked-bar">${segmentsHtml}</div>
-                <div class="depth-legend-list">${legendHtml}</div>
-                ${yearMetaHtml}
-            </div>
-
-            <div class="depth-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
-                ${gaugesHtml}
-            </div>
-        </div>
-    `;
-}
-
 function getHazardIcon(key, flagged, evalType) {
     if (evalType === "centroid") {
         return `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>`;
@@ -1671,7 +1208,7 @@ function getHazardIcon(key, flagged, evalType) {
     if (key === "bf" || key === "fh") {
         return `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`;
     }
-    if (key === "er" || key === "inun" || key === "slr" || key === "fl1" || key === "fl200" || key === "fl500" || key === "fldDepth") {
+    if (key === "er" || key === "inun" || key === "slr") {
         return `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>`;
     }
     if (key === "ls" || key === "df0" || key === "df12") {
@@ -1861,135 +1398,8 @@ function updateGuidanceSection(assessments) {
 function hasArcadePayload(data) {
     return Boolean(
         data.bf || data.fh || data.er || data.inun || data.slr2050 || data.slr2100 ||
-        data.ls || data.df0 || data.df12 || data.heat || data.wfe || data.sv ||
-        data.fl1 || data.fl200 || data.fl500 || data.flCov || data.fldDepth || data.fldDepthDetail
+        data.ls || data.df0 || data.df12 || data.heat || data.wfe || data.sv
     );
-}
-
-function parseUrlDepthFallback(data) {
-    if (!isYes(data.fldDepth)) return null;
-
-    const detail = String(data.fldDepthDetail || "");
-    const targetYears = ["2026", "2050", "2100"];
-    const byYear = {};
-
-    const peakMatch = detail.match(/Peak\s+Max:\s*([^|;]+)/i);
-    let peakMaxClass = peakMatch
-        ? canonicalFloodDepthLabel(peakMatch[1].trim())
-        : "Modelled";
-    let overallMaxRank = peakMatch ? floodDepthRank(peakMaxClass) : 999;
-    let peakDepthMeters = 0;
-
-    // Split on "|" or ";" so each year's chunk is parsed in isolation
-    const segments = detail.split(/[|;]+/).map(s => s.trim()).filter(Boolean);
-
-    for (const yr of targetYears) {
-        const yrSeg = segments.find(seg => new RegExp("\\b" + yr + "\\b").test(seg));
-        if (!yrSeg) continue;
-
-        // Prefer explicit "Avg <num>m", otherwise first "<num>m" or "<num>" after the year
-        const avgSpecific = yrSeg.match(/\bAvg\s*([0-9]+(?:\.[0-9]+)?)\s*m?/i);
-        const afterYear = yrSeg.replace(new RegExp("^.*?\\b" + yr + "\\b\\s*[-:=]*\\s*", "i"), "");
-        const fallbackNum = afterYear.match(/([0-9]+(?:\.[0-9]+)?)\s*m?/i);
-        const rawNum = avgSpecific ? avgSpecific[1] : (fallbackNum ? fallbackNum[1] : null);
-
-        if (rawNum !== null) {
-            const avgDepth = Number(rawNum);
-            const hasValidAvg = Number.isFinite(avgDepth);
-
-            const classMatch = yrSeg.match(/(?:>2\.0m|1\.0-2\.0m|0\.5-1\.0m|0\.3-0\.5m|0\.15-0\.3m|0\.01-0\.15m)/i);
-            const maxLabel = classMatch
-                ? canonicalFloodDepthLabel(classMatch[0])
-                : peakMaxClass;
-
-            byYear[yr] = {
-                hasData: hasValidAvg,
-                avgDepth: hasValidAvg ? avgDepth : 0,
-                maxLabel
-            };
-
-            if (hasValidAvg && avgDepth > peakDepthMeters) {
-                peakDepthMeters = avgDepth;
-            }
-
-            const r = floodDepthRank(maxLabel);
-            if (r < overallMaxRank) {
-                overallMaxRank = r;
-                peakMaxClass = maxLabel;
-            }
-        }
-    }
-
-    // Only use a single overall average if NO per-year values were found at all
-    const anyYearHasData = targetYears.some(yr => byYear[yr] && byYear[yr].hasData);
-    if (!anyYearHasData) {
-        const avgMatch = detail.match(/(?:\bAvg\s*)?([0-9]+(?:\.[0-9]+)?)\s*m/i);
-        const singleAvg = avgMatch ? Number(avgMatch[1]) : 0.25;
-        peakDepthMeters = singleAvg;
-
-        if (!peakMatch) {
-            for (const lbl of FLOOD_DEPTH_ORDER) {
-                if (detail.toLowerCase().includes(lbl.toLowerCase())) {
-                    peakMaxClass = lbl;
-                    break;
-                }
-            }
-        }
-
-        for (const yr of targetYears) {
-            byYear[yr] = {
-                hasData: true,
-                avgDepth: singleAvg,
-                maxLabel: peakMaxClass
-            };
-        }
-    }
-
-    const fallbackLabel = DEPTH_BAND_COLORS[peakMaxClass] ? peakMaxClass : "0.15-0.3m";
-
-    return {
-        hasBands: true,
-        peakDepthMeters,
-        peakMaxClass,
-        bands: [{ label: fallbackLabel, pct: 100 }],
-        yearSummary: detail,
-        byYear
-    };
-}
-    const anyYearHasData = targetYears.some(yr => byYear[yr] && byYear[yr].hasData);
-    if (!anyYearHasData) {
-        const avgMatch = detail.match(/Avg\s*([0-9]+(?:\.[0-9]+)?)\s*m/i);
-        const singleAvg = avgMatch ? Number(avgMatch[1]) : 0.25;
-        peakDepthMeters = singleAvg;
-
-        if (!peakMatch) {
-            for (const lbl of FLOOD_DEPTH_ORDER) {
-                if (detail.toLowerCase().includes(lbl.toLowerCase())) {
-                    peakMaxClass = lbl;
-                    break;
-                }
-            }
-        }
-
-        for (const yr of targetYears) {
-            byYear[yr] = {
-                hasData: true,
-                avgDepth: singleAvg,
-                maxLabel: peakMaxClass
-            };
-        }
-    }
-
-    const fallbackLabel = DEPTH_BAND_COLORS[peakMaxClass] ? peakMaxClass : "0.15-0.3m";
-
-    return {
-        hasBands: true,
-        peakDepthMeters,
-        peakMaxClass,
-        bands: [{ label: fallbackLabel, pct: 100 }],
-        yearSummary: detail,
-        byYear
-    };
 }
 
 function buildAssessmentsFromURL(data) {
@@ -2004,20 +1414,6 @@ function buildAssessmentsFromURL(data) {
     const df0Yes     = isYes(data.df0);
     const df12Yes    = isYes(data.df12);
     const heatYes    = isYes(data.heat);
-
-    const fl1Yes      = isYes(data.fl1);
-    const fl200Yes    = isYes(data.fl200);
-    const fl500Yes    = isYes(data.fl500);
-    const fldDepthYes = isYes(data.fldDepth);
-
-    const flCovNum = Number(data.flCov);
-    const flCovText = Number.isFinite(flCovNum) && (fl1Yes || fl200Yes || fl500Yes || flCovNum > 0)
-        ? "Combined scenario coverage: " + flCovNum + "%"
-        : "";
-
-    const fldDepthDetailText = (data.fldDepthDetail && data.fldDepthDetail.toLowerCase() !== "none")
-        ? data.fldDepthDetail
-        : (fldDepthYes ? "Modelled depth polygons intersect parcel" : "No intersecting flood depth polygons");
 
     const erDetail = erYes
         ? (data.erBands && data.erBands.toLowerCase() !== "none" ? data.erBands : "Intersecting features")
@@ -2129,50 +1525,6 @@ function buildAssessmentsFromURL(data) {
             coverageText: heatYes ? "Calculating parcel share..." : "",
             flagged: heatYes,
             visible: heatYes
-        },
-        {
-            key: "fl1",
-            evalType: "intersects",
-            layerName: "Major 1pct Base",
-            title: "Major 1pct Base (1% AEP)",
-            status: fl1Yes ? "Yes" : "No",
-            detail: "Annual exceedance probability: 1%",
-            coverageText: flCovText || (fl1Yes ? "Calculating parcel share..." : ""),
-            flagged: fl1Yes,
-            visible: fl1Yes
-        },
-        {
-            key: "fl200",
-            evalType: "intersects",
-            layerName: "Major 1in200 Base",
-            title: "Major 1in200 Base (0.5% AEP)",
-            status: fl200Yes ? "Yes" : "No",
-            detail: "Annual exceedance probability: 0.5%",
-            coverageText: flCovText || (fl200Yes ? "Calculating parcel share..." : ""),
-            flagged: fl200Yes,
-            visible: fl200Yes
-        },
-        {
-            key: "fl500",
-            evalType: "intersects",
-            layerName: "Major 1in500 Base",
-            title: "Major 1in500 Base (0.2% AEP)",
-            status: fl500Yes ? "Yes" : "No",
-            detail: "Annual exceedance probability: 0.2%",
-            coverageText: flCovText || (fl500Yes ? "Calculating parcel share..." : ""),
-            flagged: fl500Yes,
-            visible: fl500Yes
-        },
-        {
-            key: "fldDepth",
-            evalType: "intersects",
-            layerName: FLOOD_DEPTH_LAYER_NAME,
-            title: "Major Flood Depth",
-            status: fldDepthYes ? "Yes" : "No",
-            detail: fldDepthDetailText,
-            coverageText: fldDepthYes ? "Evaluating spatial depth & parcel share..." : "",
-            flagged: fldDepthYes,
-            visible: fldDepthYes
         },
         {
             key: "wfe",
@@ -2589,129 +1941,6 @@ require([
         };
     }
 
-   function evaluateFloodDepthFeatures(features, parcelGeometry) {
-        const cleanParcel = stripZM(parcelGeometry);
-        const yearMap = new Map();
-        const bandAreaMap = new Map();
-
-        for (const lbl of FLOOD_DEPTH_ORDER) {
-            bandAreaMap.set(lbl, 0);
-        }
-
-        for (const df of features) {
-            const attrs = (df && df.attributes) || {};
-            const yrRaw = attrs[FLOOD_EVENT_YEAR_FIELD];
-            const depthRaw = attrs[FLOOD_DEPTH_LABEL_FIELD];
-
-            const yr = (yrRaw != null && String(yrRaw).trim() !== "")
-                ? String(yrRaw).trim()
-                : "Unspecified";
-            const depthLbl = canonicalFloodDepthLabel(depthRaw);
-
-            const dMeters = floodDepthToMeters(depthLbl);
-            if (dMeters < 0) continue;
-
-            const polyGeom = stripZM(df.geometry);
-            if (!polyGeom) continue;
-
-            let clipped = null;
-            try {
-                clipped = geometryEngine.intersect(cleanParcel, polyGeom);
-            } catch (e) {
-                clipped = null;
-            }
-            if (!clipped) continue;
-
-            const pieceArea = computeAreaSqMeters(clipped);
-            if (pieceArea <= 0) continue;
-
-            if (!yearMap.has(yr)) {
-                yearMap.set(yr, {
-                    year: yr,
-                    weightedSum: 0,
-                    areaSum: 0,
-                    maxRank: 999,
-                    maxLabel: depthLbl
-                });
-            }
-
-            const entry = yearMap.get(yr);
-            entry.weightedSum += dMeters * pieceArea;
-            entry.areaSum += pieceArea;
-
-            const r = floodDepthRank(depthLbl);
-            if (r < entry.maxRank) {
-                entry.maxRank = r;
-                entry.maxLabel = depthLbl;
-            }
-
-            if (bandAreaMap.has(depthLbl)) {
-                bandAreaMap.set(depthLbl, bandAreaMap.get(depthLbl) + pieceArea);
-            }
-        }
-
-        if (!yearMap.size) {
-            return null;
-        }
-
-        const sortedYears = Array.from(yearMap.values()).sort((a, b) => {
-            const numA = Number(a.year);
-            const numB = Number(b.year);
-            if (Number.isFinite(numA) && Number.isFinite(numB)) {
-                return numA - numB;
-            }
-            return a.year.localeCompare(b.year);
-        });
-
-        let overallMaxRank = 999;
-        let peakMaxClass = "None";
-        let peakDepthMeters = 0;
-        const summaryParts = [];
-        const byYear = {};
-
-        for (const y of sortedYears) {
-            if (y.maxRank < overallMaxRank) {
-                overallMaxRank = y.maxRank;
-                peakMaxClass = y.maxLabel;
-            }
-            const avgDepth = y.areaSum > 0 ? Number((y.weightedSum / y.areaSum).toFixed(2)) : 0;
-            if (avgDepth > peakDepthMeters) {
-                peakDepthMeters = avgDepth;
-            }
-            byYear[y.year] = {
-                hasData: y.areaSum > 0,
-                avgDepth,
-                maxLabel: y.maxLabel
-            };
-            summaryParts.push(y.year + ": Max " + y.maxLabel + " (Avg " + avgDepth + "m)");
-        }
-
-        let totalBandArea = 0;
-        for (const areaVal of bandAreaMap.values()) {
-            totalBandArea += areaVal;
-        }
-
-        const bands = FLOOD_DEPTH_ORDER.map(lbl => {
-            const areaVal = bandAreaMap.get(lbl) || 0;
-            const pct = totalBandArea > 0 ? (areaVal / totalBandArea) * 100 : 0;
-            return { label: lbl, areaSqM: areaVal, pct };
-        });
-
-        const yearSummary = summaryParts.join("; ");
-
-        return {
-            detail: "Peak Max: " + peakMaxClass + " | " + yearSummary,
-            coverageText: "Peak spatial avg: " + peakDepthMeters + " m (" + peakMaxClass + ")",
-            breakdown: {
-                hasBands: totalBandArea > 0,
-                peakDepthMeters,
-                peakMaxClass,
-                bands,
-                yearSummary,
-                byYear
-            }
-        };
-    }
     async function computeSingleCoverage(item, parcelGeometry, parcelAreaSqM) {
         const cfg = ACTIVE_CONFIGS.find(c => c.key === item.key);
         const layer = findLayer(item.layerName);
@@ -2724,9 +1953,7 @@ require([
         try {
             const queryFields = item.key === "slr"
                 ? ["OBJECTID", "TR2050_RU", "TR2100_RU"]
-                : (item.key === "fldDepth"
-                    ? ["OBJECTID", FLOOD_EVENT_YEAR_FIELD, FLOOD_DEPTH_LABEL_FIELD]
-                    : ["OBJECTID"]);
+                : ["OBJECTID"];
 
             let features = await queryIntersectingFeatures(
                 layer,
@@ -2742,16 +1969,6 @@ require([
                     return String(a.TR2050_RU || "").trim() === "2050" ||
                            String(a.TR2100_RU || "").trim() === "2100";
                 });
-            }
-
-            if (item.key === "fldDepth") {
-                const depthEval = evaluateFloodDepthFeatures(features, parcelGeometry);
-                if (depthEval) {
-                    item.detail = depthEval.detail;
-                    item.coverageText = depthEval.coverageText;
-                    renderDepthBreakdownPanel(depthEval.breakdown);
-                    return;
-                }
             }
 
             const share = computeOverlayShare(parcelGeometry, parcelAreaSqM, features);
@@ -2842,8 +2059,6 @@ require([
             }
         }
 
-        renderDepthBreakdownPanel(null);
-
         if (!geometry) {
             banner.textContent = "Property geometry could not be located.";
             hazardGrid.innerHTML = "";
@@ -2854,13 +2069,12 @@ require([
 
         highlightProperty(geometry);
 
-       const zoomPromise = view.when().then(() => {
-            view.resize();
-            return view.goTo({
+        const zoomPromise = view.when().then(() =>
+            view.goTo({
                 target: geometry,
                 padding: { top: 55, bottom: 55, left: 55, right: 55 }
-            });
-        });
+            })
+        );
 
         const assessments = (await Promise.all(ACTIVE_CONFIGS.map(async cfg => {
             const layer = findLayer(cfg.layerName);
@@ -3024,7 +2238,7 @@ require([
             if (item.evalType === "intersects" && item.flagged) {
                 return {
                     ...item,
-                    coverageText: item.coverageText || "Sign in to calculate parcel share"
+                    coverageText: "Sign in to calculate parcel share"
                 };
             }
             return {
@@ -3045,7 +2259,6 @@ require([
 
         updateGuidanceSection([]);
         toggleLegendBox(false);
-        renderDepthBreakdownPanel(null);
 
         const initialFromUrl = (!forceFresh && hasArcadePayload(urlHazards))
             ? buildAssessmentsFromURL(urlHazards)
@@ -3054,55 +2267,39 @@ require([
         if (initialFromUrl) {
             renderSummaryAndCards(initialFromUrl);
             toggleLegendBox(shouldShowLegend(initialFromUrl));
-            renderDepthBreakdownPanel(parseUrlDepthFallback(urlHazards));
         }
 
-        try {
-            await webmap.load();
-            await view.when();
-            view.resize();
-            configureLegendLayers();
-
-            if (!webmap.layers.includes(highlightLayer)) {
-                webmap.add(highlightLayer);
-            }
+        const signedIn = await hasActiveSession();
+        if (!signedIn) {
+            areaEl.textContent = "Sign in required";
+            if (contextWrapper) contextWrapper.style.display = "none";
 
             if (initialFromUrl) {
-                applyLayerVisibilityFromAssessments(initialFromUrl);
+                const signedOutCards = markCardsSignInRequired(initialFromUrl);
+                renderSummaryAndCards(signedOutCards);
+                toggleLegendBox(shouldShowLegend(signedOutCards));
+                banner.innerHTML =
+                    "<span>Showing URL summary values. This WebMap is restricted to authorized groups — click <strong>Sign In</strong> to load the map and live spatial layers.</span>";
+            } else {
+                const signedOutCards = markCardsSignInRequired(
+                    ACTIVE_CONFIGS.map(cfg => ({
+                        key: cfg.key,
+                        evalType: cfg.evalType,
+                        layerName: cfg.layerName,
+                        title: cfg.title,
+                        status: "Sign in required",
+                        detail: "Private group WebMap — click Sign In",
+                        coverageText: "",
+                        flagged: false,
+                        visible: false
+                    }))
+                );
+                renderSummaryAndCards(signedOutCards);
+                toggleLegendBox(false);
+                banner.innerHTML =
+                    "<span>This WebMap is shared privately with groups. Click <strong>Sign In</strong> above to access the map and run spatial assessment.</span>";
             }
-        } catch (mapErr) {
-            console.warn("Map load issue:", mapErr);
-            if (isAuthError(mapErr)) {
-                areaEl.textContent = "Sign in required";
-                if (contextWrapper) contextWrapper.style.display = "none";
-
-                if (initialFromUrl) {
-                    const signedOutCards = markCardsSignInRequired(initialFromUrl);
-                    renderSummaryAndCards(signedOutCards);
-                    toggleLegendBox(shouldShowLegend(signedOutCards));
-                    banner.innerHTML =
-                        "<span>Showing URL summary values. This WebMap is restricted to authorized groups — click <strong>Sign In</strong> to load the map and live spatial layers.</span>";
-                } else {
-                    const signedOutCards = markCardsSignInRequired(
-                        ACTIVE_CONFIGS.map(cfg => ({
-                            key: cfg.key,
-                            evalType: cfg.evalType,
-                            layerName: cfg.layerName,
-                            title: cfg.title,
-                            status: "Sign in required",
-                            detail: "Private group WebMap — click Sign In",
-                            coverageText: "",
-                            flagged: false,
-                            visible: false
-                        }))
-                    );
-                    renderSummaryAndCards(signedOutCards);
-                    toggleLegendBox(false);
-                    banner.innerHTML =
-                        "<span>This WebMap is shared privately with groups. Click <strong>Sign In</strong> above to access the map and run spatial assessment.</span>";
-                }
-                return;
-            }
+            return;
         }
 
         if (!pid && !address) {
@@ -3114,6 +2311,18 @@ require([
         }
 
         try {
+            await webmap.load();
+            await view.when();
+            configureLegendLayers();
+
+            if (!webmap.layers.includes(highlightLayer)) {
+                webmap.add(highlightLayer);
+            }
+
+            if (initialFromUrl) {
+                applyLayerVisibilityFromAssessments(initialFromUrl);
+            }
+
             const cadastreLayer = findCadastre();
             if (!cadastreLayer) {
                 areaEl.textContent = "Not available";
@@ -3177,10 +2386,9 @@ require([
             const parcelAreaSqM = computeAreaSqMeters(parcelGeometry);
             areaEl.textContent = parcelAreaSqM > 0 ? formatArea(parcelAreaSqM) : "Not available";
 
-           highlightProperty(parcelGeometry);
+            highlightProperty(parcelGeometry);
 
             if (initialFromUrl) {
-                view.resize();
                 await view.goTo({
                     target: parcelGeometry,
                     padding: { top: 55, bottom: 55, left: 55, right: 55 }
@@ -3203,10 +2411,10 @@ require([
     const mapReady = findProperty();
 
     window.printReport = async function() {
-        const btn = document.getElementById("printBtn");
+        const buttons = document.querySelectorAll(".button");
         const printImage = document.getElementById("printMapImage");
 
-        if (btn) {
+        buttons.forEach(btn => {
             const labelEl = btn.querySelector("span");
             if (labelEl) {
                 labelEl.textContent = "Preparing map...";
@@ -3214,7 +2422,7 @@ require([
                 btn.textContent = "Preparing map...";
             }
             btn.disabled = true;
-        }
+        });
 
         try {
             await mapReady;
@@ -3234,13 +2442,13 @@ require([
                 printImage.onload = resolve;
                 printImage.onerror = reject;
             });
+
+            window.print();
         } catch (error) {
-            console.warn("Map screenshot fallback to standard print:", error);
-            if (printImage) {
-                printImage.removeAttribute("src");
-            }
+            console.error("Print error:", error);
+            alert("Unable to capture the map. Check the browser console.");
         } finally {
-            if (btn) {
+            buttons.forEach(btn => {
                 const labelEl = btn.querySelector("span");
                 if (labelEl) {
                     labelEl.textContent = "PRINT / SAVE AS PDF";
@@ -3248,8 +2456,7 @@ require([
                     btn.textContent = "PRINT / SAVE AS PDF";
                 }
                 btn.disabled = false;
-            }
-            window.print();
+            });
         }
     };
 
