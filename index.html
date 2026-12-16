@@ -1868,25 +1868,81 @@ function hasArcadePayload(data) {
 
 function parseUrlDepthFallback(data) {
     if (!isYes(data.fldDepth)) return null;
-    const detail = String(data.fldDepthDetail || "");
-    const avgMatch = detail.match(/Avg\s*([0-9]+(?:\.[0-9]+)?)\s*m/i);
-    const peakDepthMeters = avgMatch ? Number(avgMatch[1]) : 0.25;
 
-    let peakMaxClass = "Modelled";
-    for (const lbl of FLOOD_DEPTH_ORDER) {
-        if (detail.toLowerCase().includes(lbl.toLowerCase())) {
-            peakMaxClass = lbl;
-            break;
+    const detail = String(data.fldDepthDetail || "");
+    const targetYears = ["2026", "2050", "2100"];
+    const byYear = {};
+
+    const peakMatch = detail.match(/Peak\s+Max:\s*([^|;]+)/i);
+    let peakMaxClass = peakMatch
+        ? canonicalFloodDepthLabel(peakMatch[1].trim())
+        : "Modelled";
+    let overallMaxRank = peakMatch ? floodDepthRank(peakMaxClass) : 999;
+    let peakDepthMeters = 0;
+
+    for (const yr of targetYears) {
+        const yrPattern = new RegExp(
+            "\\b" + yr + "\\b\\s*:\\s*Max\\s+([^(\\s;]+)\\s*\\(\\s*Avg\\s*([0-9]+(?:\\.[0-9]+)?)\\s*m\\s*\\)",
+            "i"
+        );
+        const match = detail.match(yrPattern);
+
+        if (match) {
+            const maxLabel = canonicalFloodDepthLabel(match[1].trim());
+            const avgDepth = Number(match[2]);
+            const hasValidAvg = Number.isFinite(avgDepth);
+
+            byYear[yr] = {
+                hasData: hasValidAvg,
+                avgDepth: hasValidAvg ? avgDepth : 0,
+                maxLabel
+            };
+
+            if (hasValidAvg && avgDepth > peakDepthMeters) {
+                peakDepthMeters = avgDepth;
+            }
+
+            const r = floodDepthRank(maxLabel);
+            if (r < overallMaxRank) {
+                overallMaxRank = r;
+                peakMaxClass = maxLabel;
+            }
+        }
+    }
+
+    const anyYearHasData = targetYears.some(yr => byYear[yr] && byYear[yr].hasData);
+    if (!anyYearHasData) {
+        const avgMatch = detail.match(/Avg\s*([0-9]+(?:\.[0-9]+)?)\s*m/i);
+        const singleAvg = avgMatch ? Number(avgMatch[1]) : 0.25;
+        peakDepthMeters = singleAvg;
+
+        if (!peakMatch) {
+            for (const lbl of FLOOD_DEPTH_ORDER) {
+                if (detail.toLowerCase().includes(lbl.toLowerCase())) {
+                    peakMaxClass = lbl;
+                    break;
+                }
+            }
+        }
+
+        for (const yr of targetYears) {
+            byYear[yr] = {
+                hasData: true,
+                avgDepth: singleAvg,
+                maxLabel: peakMaxClass
+            };
         }
     }
 
     const fallbackLabel = DEPTH_BAND_COLORS[peakMaxClass] ? peakMaxClass : "0.15-0.3m";
+
     return {
         hasBands: true,
         peakDepthMeters,
         peakMaxClass,
         bands: [{ label: fallbackLabel, pct: 100 }],
-        yearSummary: detail || ""
+        yearSummary: detail,
+        byYear
     };
 }
 
