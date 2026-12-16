@@ -1498,54 +1498,100 @@ function floodDepthRank(lbl) {
     return idx >= 0 ? idx : 999;
 }
 
-function getHumanScaleInfo(depthMeters) {
+function getHumanScaleInfo(depthMeters, hasData = true) {
+    if (!hasData) {
+        return {
+            markerLabel: "No data",
+            benchmark: "Not modelled for year",
+            description: "No intersecting flood depth record for this scenario year.",
+            waterRatio: 0
+        };
+    }
     const d = Number(depthMeters) || 0;
     if (d <= 0) {
         return {
             markerLabel: "0.00 m",
             benchmark: "No modelled water depth",
-            description: "No standing flood depth recorded on this parcel.",
+            description: "No standing flood depth recorded for this year.",
             waterRatio: 0
         };
     }
     if (d < 0.15) {
         return {
-            markerLabel: "<0.15 m",
+            markerLabel: d.toFixed(2) + " m",
             benchmark: "Ankle / kerb height",
             description: "Shallow surface runoff; typically below most vehicle floorpans and standard thresholds.",
-            waterRatio: 0.18
+            waterRatio: Math.max(0.12, Math.min(0.25, (d / 0.15) * 0.22))
         };
     }
     if (d < 0.30) {
         return {
-            markerLabel: "0.15–0.30 m",
+            markerLabel: d.toFixed(2) + " m",
             benchmark: "Mid-calf / vehicle floorpan",
             description: "Can enter low-clearance vehicles or cause stalling; check yard drainage and low entries.",
-            waterRatio: 0.36
+            waterRatio: 0.25 + ((d - 0.15) / 0.15) * 0.20
         };
     }
     if (d < 0.50) {
         return {
-            markerLabel: "0.30–0.50 m",
+            markerLabel: d.toFixed(2) + " m",
             benchmark: "Knee height / sub-floor risk",
             description: "Hazardous to drive or walk through; can reach sub-floor vents, air-con units, or low doors.",
-            waterRatio: 0.58
+            waterRatio: 0.45 + ((d - 0.30) / 0.20) * 0.22
         };
     }
     if (d < 1.00) {
         return {
-            markerLabel: "0.50–1.00 m",
+            markerLabel: d.toFixed(2) + " m",
             benchmark: "Mid-thigh / floor-level inundation",
             description: "High hazard; water can enter ground-floor rooms and reach electrical outlets or appliances.",
-            waterRatio: 0.80
+            waterRatio: 0.67 + ((d - 0.50) / 0.50) * 0.23
         };
     }
     return {
-        markerLabel: "1.00 m+",
+        markerLabel: d.toFixed(2) + " m",
         benchmark: "Waist height or deeper",
         description: "Severe flood depth; significant structural, electrical, and property access risk.",
-        waterRatio: 1.0
+        waterRatio: Math.min(1.0, 0.90 + Math.min(0.10, (d - 1.0) * 0.10))
     };
+}
+
+function renderSingleYearGaugeCard(yearLabel, yearObj) {
+    const hasData = Boolean(yearObj && yearObj.hasData);
+    const avgDepth = hasData ? Number(yearObj.avgDepth) || 0 : 0;
+    const maxClass = hasData && yearObj.maxLabel ? yearObj.maxLabel : "—";
+    const scaleInfo = getHumanScaleInfo(avgDepth, hasData);
+
+    const gaugeHeight = 84;
+    const waterHeight = hasData ? Math.round(scaleInfo.waterRatio * gaugeHeight) : 0;
+    const waterY = 22 + (gaugeHeight - waterHeight);
+
+    return `
+        <div class="depth-box" style="margin-bottom:0;">
+            <div class="depth-box-label" style="display:flex; justify-content:space-between; align-items:center;">
+                <span>${escapeHTML(yearLabel)} Spatial Avg</span>
+                <span style="font-weight:700; color:#155B78;">Max: ${escapeHTML(maxClass)}</span>
+            </div>
+            <div class="gauge-wrap">
+                <svg class="gauge-svg" viewBox="0 0 76 118" aria-hidden="true">
+                    <rect x="8" y="22" width="44" height="84" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5"/>
+                    ${waterHeight > 0 ? `<rect x="9" y="${waterY}" width="42" height="${Math.max(2, waterHeight - 1)}" rx="3" fill="#38BDF8" fill-opacity="0.55"/>` : ""}
+                    <line x1="8" y1="22" x2="52" y2="22" stroke="#9E2A2B" stroke-width="1.2" stroke-dasharray="2 2"/>
+                    <line x1="8" y1="64" x2="52" y2="64" stroke="#E07A3D" stroke-width="1.2" stroke-dasharray="2 2"/>
+                    <line x1="8" y1="89" x2="52" y2="89" stroke="#4EA8DE" stroke-width="1.2" stroke-dasharray="2 2"/>
+                    <text x="56" y="25" font-size="8" fill="#9E2A2B" font-weight="bold">1.0m+</text>
+                    <text x="56" y="67" font-size="8" fill="#C25926" font-weight="bold">0.5m</text>
+                    <text x="56" y="92" font-size="8" fill="#155B78" font-weight="bold">0.2m</text>
+                    <text x="8" y="115" font-size="8" fill="#71818A">Ground (0m)</text>
+                </svg>
+                <div class="gauge-readout">
+                    <div class="gauge-peak">${escapeHTML(scaleInfo.markerLabel)}</div>
+                    <div class="gauge-ref">${escapeHTML(scaleInfo.benchmark)}</div>
+                    <div class="gauge-desc">${escapeHTML(scaleInfo.description)}</div>
+                </div>
+            </div>
+        </div>
+    `;
 }
 
 function renderDepthBreakdownPanel(depthData) {
@@ -1558,10 +1604,12 @@ function renderDepthBreakdownPanel(depthData) {
         return;
     }
 
-    const scaleInfo = getHumanScaleInfo(depthData.peakDepthMeters);
-    const gaugeHeight = 84;
-    const waterHeight = Math.round(scaleInfo.waterRatio * gaugeHeight);
-    const waterY = 22 + (gaugeHeight - waterHeight);
+    const byYear = depthData.byYear || {};
+    const targetYears = ["2026", "2050", "2100"];
+
+    const gaugesHtml = targetYears.map(yr =>
+        renderSingleYearGaugeCard(yr, byYear[yr] || null)
+    ).join("");
 
     const segmentsHtml = depthData.bands
         .filter(b => b.pct > 0)
@@ -1597,40 +1645,20 @@ function renderDepthBreakdownPanel(depthData) {
                         <path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>
                         <path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>
                     </svg>
-                    <span>FLOOD DEPTH FOOTPRINT &amp; SCALE IMPACT</span>
+                    <span>FLOOD DEPTH FOOTPRINT &amp; SCENARIO GAUGES (2026 / 2050 / 2100)</span>
                 </div>
                 <span class="depth-panel-pill">Peak Avg: ${escapeHTML(String(depthData.peakDepthMeters))} m · Max Class: ${escapeHTML(depthData.peakMaxClass)}</span>
             </div>
 
-            <div class="depth-grid">
-                <div class="depth-box">
-                    <div class="depth-box-label">Depth-Zone Share of Flooded Footprint</div>
-                    <div class="stacked-bar">${segmentsHtml}</div>
-                    <div class="depth-legend-list">${legendHtml}</div>
-                    ${yearMetaHtml}
-                </div>
+            <div class="depth-box" style="margin-bottom:12px;">
+                <div class="depth-box-label">Depth-Zone Share of Flooded Footprint</div>
+                <div class="stacked-bar">${segmentsHtml}</div>
+                <div class="depth-legend-list">${legendHtml}</div>
+                ${yearMetaHtml}
+            </div>
 
-                <div class="depth-box">
-                    <div class="depth-box-label">Human-Scale Depth Reference</div>
-                    <div class="gauge-wrap">
-                        <svg class="gauge-svg" viewBox="0 0 76 118" aria-hidden="true">
-                            <rect x="8" y="22" width="44" height="84" rx="4" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5"/>
-                            ${waterHeight > 0 ? `<rect x="9" y="${waterY}" width="42" height="${Math.max(2, waterHeight - 1)}" rx="3" fill="#38BDF8" fill-opacity="0.55"/>` : ""}
-                            <line x1="8" y1="22" x2="52" y2="22" stroke="#9E2A2B" stroke-width="1.2" stroke-dasharray="2 2"/>
-                            <line x1="8" y1="64" x2="52" y2="64" stroke="#E07A3D" stroke-width="1.2" stroke-dasharray="2 2"/>
-                            <line x1="8" y1="89" x2="52" y2="89" stroke="#4EA8DE" stroke-width="1.2" stroke-dasharray="2 2"/>
-                            <text x="56" y="25" font-size="8" fill="#9E2A2B" font-weight="bold">1.0m+</text>
-                            <text x="56" y="67" font-size="8" fill="#C25926" font-weight="bold">0.5m</text>
-                            <text x="56" y="92" font-size="8" fill="#155B78" font-weight="bold">0.2m</text>
-                            <text x="8" y="115" font-size="8" fill="#71818A">Ground (0m)</text>
-                        </svg>
-                        <div class="gauge-readout">
-                            <div class="gauge-peak">${escapeHTML(scaleInfo.markerLabel)}</div>
-                            <div class="gauge-ref">${escapeHTML(scaleInfo.benchmark)}</div>
-                            <div class="gauge-desc">${escapeHTML(scaleInfo.description)}</div>
-                        </div>
-                    </div>
-                </div>
+            <div class="depth-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+                ${gaugesHtml}
             </div>
         </div>
     `;
@@ -2459,7 +2487,7 @@ require([
         };
     }
 
-    function evaluateFloodDepthFeatures(features, parcelGeometry) {
+   function evaluateFloodDepthFeatures(features, parcelGeometry) {
         const cleanParcel = stripZM(parcelGeometry);
         const yearMap = new Map();
         const bandAreaMap = new Map();
@@ -2537,6 +2565,7 @@ require([
         let peakMaxClass = "None";
         let peakDepthMeters = 0;
         const summaryParts = [];
+        const byYear = {};
 
         for (const y of sortedYears) {
             if (y.maxRank < overallMaxRank) {
@@ -2547,6 +2576,11 @@ require([
             if (avgDepth > peakDepthMeters) {
                 peakDepthMeters = avgDepth;
             }
+            byYear[y.year] = {
+                hasData: y.areaSum > 0,
+                avgDepth,
+                maxLabel: y.maxLabel
+            };
             summaryParts.push(y.year + ": Max " + y.maxLabel + " (Avg " + avgDepth + "m)");
         }
 
@@ -2571,11 +2605,11 @@ require([
                 peakDepthMeters,
                 peakMaxClass,
                 bands,
-                yearSummary
+                yearSummary,
+                byYear
             }
         };
     }
-
     async function computeSingleCoverage(item, parcelGeometry, parcelAreaSqM) {
         const cfg = ACTIVE_CONFIGS.find(c => c.key === item.key);
         const layer = findLayer(item.layerName);
@@ -2718,7 +2752,7 @@ require([
 
         highlightProperty(geometry);
 
-        const zoomPromise = view.when().then(() => {
+       const zoomPromise = view.when().then(() => {
             view.resize();
             return view.goTo({
                 target: geometry,
@@ -3041,7 +3075,7 @@ require([
             const parcelAreaSqM = computeAreaSqMeters(parcelGeometry);
             areaEl.textContent = parcelAreaSqM > 0 ? formatArea(parcelAreaSqM) : "Not available";
 
-            highlightProperty(parcelGeometry);
+           highlightProperty(parcelGeometry);
 
             if (initialFromUrl) {
                 view.resize();
