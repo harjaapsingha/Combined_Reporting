@@ -1780,18 +1780,13 @@ require([
     const oauthInfo = new OAuthInfo({
         appId: OAUTH_APP_ID,
         portalUrl: PORTAL_URL,
-        popup: true
+        popup: false
     });
 
     esriId.registerOAuthInfos([oauthInfo]);
 
-    window.signInArcGIS = async function() {
-        try {
-            await esriId.getCredential(PORTAL_URL + "/sharing");
-            window.location.reload();
-        } catch (err) {
-            console.warn("ArcGIS sign-in cancelled or failed:", err);
-        }
+    window.signInArcGIS = function() {
+        esriId.getCredential(PORTAL_URL + "/sharing");
     };
 
     window.signOutArcGIS = function() {
@@ -2423,16 +2418,6 @@ require([
 
         const signedIn = await hasActiveSession();
         if (!signedIn) {
-            if (initialFromUrl || pid || address) {
-                try {
-                    await esriId.getCredential(PORTAL_URL + "/sharing");
-                    window.location.reload();
-                    return;
-                } catch (authErr) {
-                    console.warn("Automatic sign-in prompt dismissed or blocked:", authErr);
-                }
-            }
-
             areaEl.textContent = "Sign in required";
             if (contextWrapper) contextWrapper.style.display = "none";
 
