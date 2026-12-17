@@ -9,7 +9,7 @@
     { value: 3, label: "3 - (Relatively Low)", tone: "low" },
     { value: 4, label: "4 - (Moderately Low)", tone: "moderate" },
     { value: 5, label: "5 - (Medium)", tone: "moderate" },
-    { value: 6, label: "6 - (Relatively Moderate)", tone: "moderate" },
+    { value: 6, label: "6 -(Relatively Moderate)", tone: "moderate" },
     { value: 7, label: "7 - (Moderately High)", tone: "high" },
     { value: 8, label: "8 - (Relatively High)", tone: "high" },
     { value: 9, label: "9 - (Very High)", tone: "extreme" },
@@ -29,13 +29,17 @@
     const params = new URLSearchParams(search);
     const rawRiskIndex = (params.get("heatRiskIndex") || "").trim();
     const rawHeat = (params.get("heat") || "").trim();
+    const rawHeatDetail = (params.get("heatDetail") || "").trim();
     const rawHsi = (params.get("hsi") || "").trim();
+    const rawHsiDetail = (params.get("hsiDetail") || "").trim();
 
     const hasHeatRisk =
       rawHeat.toLowerCase() === "yes" ||
-      (rawRiskIndex !== "" && rawRiskIndex.toLowerCase() !== "none");
+      (rawRiskIndex !== "" &&
+        rawRiskIndex.toLowerCase() !== "none" &&
+        rawRiskIndex !== "0 - (No Data)");
 
-    const hasHsiExtent = rawHsi.toLowerCase() === "yes";
+    const hasHsiScale = rawHsi.toLowerCase() === "yes" || rawHsiDetail !== "";
 
     return {
       mode: params.get("mode") || "heat",
@@ -45,18 +49,16 @@
       heat: rawHeat || (hasHeatRisk ? "Yes" : "No"),
       heatRiskIndex: rawRiskIndex || "None",
       heatDetail:
-        params.get("heatDetail") ||
-        (hasHeatRisk
-          ? `Heat Risk Index - ${rawRiskIndex}`
+        rawHeatDetail ||
+        (rawRiskIndex && rawRiskIndex.toLowerCase() !== "none"
+          ? `CHR_Index: ${rawRiskIndex}`
           : "No intersecting residential heat risk"),
-      hsi: rawHsi || (hasHsiExtent ? "Yes" : "No"),
+      hsi: rawHsi || (hasHsiScale ? "Yes" : "No"),
       hsiDetail:
-        params.get("hsiDetail") ||
-        (hasHsiExtent
-          ? "Heat Susceptibility Index - Intersects 2025 extent (1-10 raster scale)"
-          : "Heat Susceptibility Index - Outside 2025 extent"),
+        rawHsiDetail ||
+        "Heat Susceptibility Index (Heat Susceptibility Index 2025 in City of Hobart) — 1 (Minimal) to 10 (Extremely High) raster scale",
       hasHeatRisk,
-      hasHsiExtent
+      hasHsiScale
     };
   }
 
@@ -80,7 +82,10 @@
     if (!container) return null;
 
     const data = getHeatReportParams(search);
-    const heatDisplay = `Heat Risk Index - ${data.heatRiskIndex}`;
+    const heatDisplay =
+      data.heatRiskIndex && data.heatRiskIndex.toLowerCase() !== "none"
+        ? `CHR_Index: ${data.heatRiskIndex}`
+        : "CHR_Index: None";
 
     container.innerHTML = `
       <section class="heat-report-card" data-webmap-id="${escapeHtml(data.webmapId)}">
@@ -98,7 +103,7 @@
           <div><strong>Property ID (PID):</strong> ${escapeHtml(data.pid)}</div>
           <div><strong>Address:</strong> ${escapeHtml(data.address)}</div>
           <div><strong>Residential Heat Risk:</strong> ${escapeHtml(data.heat)}</div>
-          <div><strong>HSI Extent Match:</strong> ${escapeHtml(data.hsi)}</div>
+          <div><strong>2025 HSI Raster Scale:</strong> ${escapeHtml(data.hsi)}</div>
         </div>
 
         <div class="heat-summary-box">
@@ -110,7 +115,7 @@
         <div class="hsi-scale-section">
           <h3>Heat Susceptibility Index Scale (2025 Raster Legend)</h3>
           <p class="hsi-scale-note">
-            Raster pixel values are symbolized on the map across 10 susceptibility classes:
+            Compare the raster shading on the map against the 1–10 susceptibility classes:
           </p>
           <div class="hsi-scale-list">
             ${renderHsiScaleHtml()}
@@ -135,7 +140,7 @@
         evalType: "intersects",
         layerName: "Residential Heat Risk Index in Hobart",
         title: "Residential Heat Risk",
-        fields: ["OBJECTID"],
+        fields: ["CHR_Index"],
         timeoutMs: 12000,
         timeoutFallbackText: "Intersecting (area calculation unavailable)"
       }
@@ -143,10 +148,11 @@
     buildFromURL: function (data, isYes) {
       const heatYes = isYes(data.heat);
       const svDisplay = data.sv || "Not supplied";
+      const chrVal = (data.heatRiskIndex || "").trim();
       const heatDetail =
         data.heatDetail ||
-        (data.heatRiskIndex && data.heatRiskIndex.toLowerCase() !== "none"
-          ? `Heat Risk Index - ${data.heatRiskIndex}`
+        (chrVal && chrVal.toLowerCase() !== "none"
+          ? `CHR_Index: ${chrVal}`
           : heatYes
             ? "Flagged in property assessment"
             : "No intersecting features");
@@ -204,7 +210,8 @@
     window.HeatReportModule = {
       HSI_SCALE,
       getHeatReportParams,
-      renderHeatReport
+      renderHeatReport,
+      renderHsiScaleHtml
     };
   }
 })();
