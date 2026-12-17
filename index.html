@@ -862,6 +862,7 @@ body {
 const OAUTH_APP_ID = "CE0ZbRtQykE734Ev";
 const PORTAL_URL = "https://www.arcgis.com";
 const DEFAULT_WEBMAP_ID = "11a64cb3eb6f449fbdbf76afb8560580";
+const BUSHFIRE_WEBMAP_ID = "6e9a1a6387f64cd7a21d64dc15fee86e";    
 const BUSHFIRE_WEBMAP_ID = "6e9a1a6387f64cd7a21d64dc15fee86e";
 
 const params = new URLSearchParams(window.location.search);
@@ -910,6 +911,13 @@ const REPORT_MODES = {
         badge: "Filtered: Urban Heat View",
         webmapId: DEFAULT_WEBMAP_ID,
         keys: ["heat", "sv"]
+    },
+    flood: {
+        title: "Safer Hobart Flood Intelligence Report",
+        subtitle: "CITY OF HOBART | MAJOR FLOOD SCENARIO & DEPTH ASSESSMENT",
+        badge: "Filtered: Flood View",
+        webmapId: FLOOD_WEBMAP_ID,
+        keys: ["fl1", "fl200", "fl500", "fldDepth"]
     }
 };
 
@@ -934,7 +942,8 @@ if (allowedKeys) {
 
     [
         "bf", "fh", "er", "erBands", "inun", "inunBands",
-        "slr2050", "slr2100", "ls", "df0", "df12", "heat", "wfe", "sv"
+        "slr2050", "slr2100", "ls", "df0", "df12", "heat", "wfe", "sv",
+        "fl1", "fl200", "fl500", "flCov", "fldDepth", "fldDepthDetail"
     ].forEach(k => fullUrl.searchParams.delete(k));
 
     fullUrl.searchParams.set("webmapId", DEFAULT_WEBMAP_ID);
@@ -960,6 +969,12 @@ const urlHazards = {
     heat: (params.get("heat") || "").trim(),
     wfe: (params.get("wfe") || "").trim(),
     sv: (params.get("sv") || "").trim()
+    fl1: (params.get("fl1") || "").trim(),
+    fl200: (params.get("fl200") || "").trim(),
+    fl500: (params.get("fl500") || "").trim(),
+    flCov: (params.get("flCov") || "").trim(),
+    fldDepth: (params.get("fldDepth") || "").trim(),
+    fldDepthDetail: (params.get("fldDepthDetail") || "").trim()
 };
 
 const HAZARD_CONFIGS = [
@@ -1041,6 +1056,42 @@ const HAZARD_CONFIGS = [
         layerName: "Residential Heat Risk Index in Hobart",
         title: "Residential Heat Risk",
         fields: ["OBJECTID"],
+        timeoutMs: 12000,
+        timeoutFallbackText: "Intersecting (area calculation unavailable)"
+    },
+    {
+        key: "fl1",
+        evalType: "intersects",
+        layerName: "Major 1pct Base",
+        title: "Major 1% AEP Flood",
+        fields: ["OBJECTID"],
+        timeoutMs: 10000,
+        timeoutFallbackText: "Intersecting (area calculation unavailable)"
+    },
+    {
+        key: "fl200",
+        evalType: "intersects",
+        layerName: "Major 1in200 Base",
+        title: "Major 1 in 200 Flood",
+        fields: ["OBJECTID"],
+        timeoutMs: 10000,
+        timeoutFallbackText: "Intersecting (area calculation unavailable)"
+    },
+    {
+        key: "fl500",
+        evalType: "intersects",
+        layerName: "Major 1in500 Base",
+        title: "Major 1 in 500 Flood",
+        fields: ["OBJECTID"],
+        timeoutMs: 10000,
+        timeoutFallbackText: "Intersecting (area calculation unavailable)"
+    },
+    {
+        key: "fldDepth",
+        evalType: "intersects",
+        layerName: "City of Hobart Major Flood Hazard Modelling Scenarios DepthClass",
+        title: "Major Flood Depth",
+        fields: ["OBJECTID", "event_year", "depth_class_label"],
         timeoutMs: 12000,
         timeoutFallbackText: "Intersecting (area calculation unavailable)"
     },
@@ -1173,6 +1224,50 @@ const hazardGuidance = {
         ],
         linkText: "Resilient Hobart — City of Hobart",
         linkUrl: "https://www.hobartcity.com.au/Services/Community-programs/Resilient-Hobart"
+    },
+    fl1: {
+        heading: "Major 1% AEP Flood — Sample Information",
+        paragraphs: [
+            "Sample paragraph 1: This parcel intersects the mapped Major 1% Annual Exceedance Probability (1-in-100 year) flood extent."
+        ],
+        bullets: [
+            "Sample action: Identify low-lying ground, sub-floors, and access routes affected during severe rainfall events."
+        ],
+        linkText: "Tasmanian State Emergency Service (SES)",
+        linkUrl: "https://www.ses.tas.gov.au/"
+    },
+    fl200: {
+        heading: "Major 1 in 200 Flood — Sample Information",
+        paragraphs: [
+            "Sample paragraph 1: This parcel intersects the mapped Major 1-in-200 (0.5% AEP) flood extent."
+        ],
+        bullets: [
+            "Sample action: Keep overland flow paths, grates, and property drains clear of debris."
+        ],
+        linkText: "Tasmanian State Emergency Service (SES)",
+        linkUrl: "https://www.ses.tas.gov.au/"
+    },
+    fl500: {
+        heading: "Major 1 in 500 Flood — Sample Information",
+        paragraphs: [
+            "Sample paragraph 1: This parcel intersects the mapped Major 1-in-500 (0.2% AEP) extreme flood extent."
+        ],
+        bullets: [
+            "Sample action: Prepare an emergency plan for rare, severe flooding events."
+        ],
+        linkText: "Tasmanian State Emergency Service (SES)",
+        linkUrl: "https://www.ses.tas.gov.au/"
+    },
+    fldDepth: {
+        heading: "Major Flood Depth — Sample Information",
+        paragraphs: [
+            "Sample paragraph 1: Modelled major flood depth polygons intersect this parcel, indicating potential water depth across different event years."
+        ],
+        bullets: [
+            "Sample action: Factor modelled flood depths into storage, utilities, and property resilience planning."
+        ],
+        linkText: "Resilient Hobart — City of Hobart",
+        linkUrl: "https://www.hobartcity.com.au/Services/Community-programs/Resilient-Hobart"
     }
 };
 
@@ -1208,7 +1303,7 @@ function getHazardIcon(key, flagged, evalType) {
     if (key === "bf" || key === "fh") {
         return `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`;
     }
-    if (key === "er" || key === "inun" || key === "slr") {
+    if (key === "er" || key === "inun" || key === "slr" || key === "fl1" || key === "fl200" || key === "fl500" || key === "fldDepth") {
         return `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>`;
     }
     if (key === "ls" || key === "df0" || key === "df12") {
@@ -1398,7 +1493,8 @@ function updateGuidanceSection(assessments) {
 function hasArcadePayload(data) {
     return Boolean(
         data.bf || data.fh || data.er || data.inun || data.slr2050 || data.slr2100 ||
-        data.ls || data.df0 || data.df12 || data.heat || data.wfe || data.sv
+        data.ls || data.df0 || data.df12 || data.heat || data.wfe || data.sv ||
+        data.fl1 || data.fl200 || data.fl500 || data.fldDepth
     );
 }
 
@@ -1414,6 +1510,16 @@ function buildAssessmentsFromURL(data) {
     const df0Yes     = isYes(data.df0);
     const df12Yes    = isYes(data.df12);
     const heatYes    = isYes(data.heat);
+    const fl1Yes      = isYes(data.fl1);
+    const fl200Yes    = isYes(data.fl200);
+    const fl500Yes    = isYes(data.fl500);
+    const fldDepthYes = isYes(data.fldDepth);
+
+    const fldDepthDetailText = fldDepthYes
+        ? (data.fldDepthDetail && data.fldDepthDetail.toLowerCase() !== "none" ? data.fldDepthDetail : "Intersecting features")
+        : "No mapped depth classes";
+
+    const flCovText = data.flCov ? "Combined flood coverage: " + data.flCov + "%" : "Calculating parcel share...";
 
     const erDetail = erYes
         ? (data.erBands && data.erBands.toLowerCase() !== "none" ? data.erBands : "Intersecting features")
@@ -1525,6 +1631,50 @@ function buildAssessmentsFromURL(data) {
             coverageText: heatYes ? "Calculating parcel share..." : "",
             flagged: heatYes,
             visible: heatYes
+        },
+        {
+            key: "fl1",
+            evalType: "intersects",
+            layerName: "Major 1pct Base",
+            title: "Major 1% AEP Flood",
+            status: fl1Yes ? "Yes" : "No",
+            detail: fl1Yes ? "Annual exceedance probability: 1%" : "No intersecting features",
+            coverageText: fl1Yes ? flCovText : "",
+            flagged: fl1Yes,
+            visible: fl1Yes
+        },
+        {
+            key: "fl200",
+            evalType: "intersects",
+            layerName: "Major 1in200 Base",
+            title: "Major 1 in 200 Flood",
+            status: fl200Yes ? "Yes" : "No",
+            detail: fl200Yes ? "Annual exceedance probability: 0.5%" : "No intersecting features",
+            coverageText: fl200Yes ? flCovText : "",
+            flagged: fl200Yes,
+            visible: fl200Yes
+        },
+        {
+            key: "fl500",
+            evalType: "intersects",
+            layerName: "Major 1in500 Base",
+            title: "Major 1 in 500 Flood",
+            status: fl500Yes ? "Yes" : "No",
+            detail: fl500Yes ? "Annual exceedance probability: 0.2%" : "No intersecting features",
+            coverageText: fl500Yes ? flCovText : "",
+            flagged: fl500Yes,
+            visible: fl500Yes
+        },
+        {
+            key: "fldDepth",
+            evalType: "intersects",
+            layerName: "City of Hobart Major Flood Hazard Modelling Scenarios DepthClass",
+            title: "Major Flood Depth",
+            status: fldDepthYes ? "Yes" : "No",
+            detail: fldDepthDetailText,
+            coverageText: fldDepthYes ? "Calculating parcel share..." : "",
+            flagged: fldDepthYes,
+            visible: fldDepthYes
         },
         {
             key: "wfe",
