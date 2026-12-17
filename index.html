@@ -295,6 +295,13 @@ body {
     border-left-color: var(--index);
 }
 
+.hazard-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
 .hazard-card-title {
     font-size: 11px;
     color: var(--muted);
@@ -856,8 +863,6 @@ const OAUTH_APP_ID = "CE0ZbRtQykE734Ev";
 const PORTAL_URL = "https://www.arcgis.com";
 const DEFAULT_WEBMAP_ID = "11a64cb3eb6f449fbdbf76afb8560580";
 const BUSHFIRE_WEBMAP_ID = "6e9a1a6387f64cd7a21d64dc15fee86e";
-const FLOOD_WEBMAP_ID = "a491e4285d39425e8e25df6b79152566";
-const FLOOD_DEPTH_LAYER_NAME = "City of Hobart Major Flood Hazard Modelling Scenarios DepthClass";
 
 const params = new URLSearchParams(window.location.search);
 
@@ -877,13 +882,6 @@ const REPORT_MODES = {
         badge: "",
         webmapId: DEFAULT_WEBMAP_ID,
         keys: null
-    },
-    flood: {
-        title: "Safer Hobart Flood Property Intelligence Report",
-        subtitle: "CITY OF HOBART | MAJOR FLOOD SCENARIO & DEPTH ASSESSMENT",
-        badge: "Filtered: Flood View",
-        webmapId: FLOOD_WEBMAP_ID,
-        keys: ["fl1", "fl200", "fl500", "fldDepth"]
     },
     bushfire: {
         title: "Safer Hobart Bushfire Intelligence Report",
@@ -935,7 +933,6 @@ if (allowedKeys) {
     fullUrl.searchParams.delete("webmapId");
 
     [
-        "fl1", "fl200", "fl500", "flCov", "fldDepth", "fldDepthDetail",
         "bf", "fh", "er", "erBands", "inun", "inunBands",
         "slr2050", "slr2100", "ls", "df0", "df12", "heat", "wfe", "sv"
     ].forEach(k => fullUrl.searchParams.delete(k));
@@ -949,12 +946,6 @@ if (allowedKeys) {
 }
 
 const urlHazards = {
-    fl1: (params.get("fl1") || "").trim(),
-    fl200: (params.get("fl200") || "").trim(),
-    fl500: (params.get("fl500") || "").trim(),
-    flCov: (params.get("flCov") || "").trim(),
-    fldDepth: (params.get("fldDepth") || "").trim(),
-    fldDepthDetail: (params.get("fldDepthDetail") || "").trim(),
     bf: (params.get("bf") || "").trim(),
     fh: (params.get("fh") || "").trim(),
     er: (params.get("er") || "").trim(),
@@ -972,45 +963,6 @@ const urlHazards = {
 };
 
 const HAZARD_CONFIGS = [
-    {
-        key: "fl1",
-        evalType: "intersects",
-        layerName: "Major 1pct Base",
-        title: "Major 1pct Base",
-        probability: "1%",
-        fields: ["OBJECTID"],
-        timeoutMs: 10000,
-        timeoutFallbackText: "Intersecting (area calculation unavailable)"
-    },
-    {
-        key: "fl200",
-        evalType: "intersects",
-        layerName: "Major 1in200 Base",
-        title: "Major 1in200 Base",
-        probability: "0.5%",
-        fields: ["OBJECTID"],
-        timeoutMs: 10000,
-        timeoutFallbackText: "Intersecting (area calculation unavailable)"
-    },
-    {
-        key: "fl500",
-        evalType: "intersects",
-        layerName: "Major 1in500 Base",
-        title: "Major 1in500 Base",
-        probability: "0.2%",
-        fields: ["OBJECTID"],
-        timeoutMs: 10000,
-        timeoutFallbackText: "Intersecting (area calculation unavailable)"
-    },
-    {
-        key: "fldDepth",
-        evalType: "intersects",
-        layerName: FLOOD_DEPTH_LAYER_NAME,
-        title: "Major Flood Depth",
-        fields: ["OBJECTID", "event_year", "depth_class_label"],
-        timeoutMs: 12000,
-        timeoutFallbackText: "Modelled flood depth intersects parcel"
-    },
     {
         key: "bf",
         evalType: "intersects",
@@ -1117,52 +1069,6 @@ const ACTIVE_CONFIGS = allowedKeys
     : HAZARD_CONFIGS;
 
 const hazardGuidance = {
-    fl1: {
-        heading: "Major Flood Scenarios (1% AEP / 1 in 200 / 1 in 500) — Flood Information",
-        paragraphs: [
-            "This property intersects or sits adjacent to City of Hobart major flood modelling scenarios (1% AEP Base, 1 in 200 Base, and/or 1 in 500 Base), indicating potential overland or watercourse flooding during severe rainfall events.",
-            "Combined parcel coverage and scenario flags reflect mapped intersection with the selected parcel boundary."
-        ],
-        bullets: [
-            "Check floor levels, sub-floor vents, basements, and ground-level entry points for overland flow paths.",
-            "Keep overland flow paths, stormwater pits, and drains clear of garden waste and debris."
-        ],
-        linkText: "Tasmanian State Emergency Service (SES)",
-        linkUrl: "https://www.ses.tas.gov.au/"
-    },
-    fl200: {
-        heading: "Major 1 in 200 Base Flood Scenario — Flood Information",
-        paragraphs: [
-            "This parcel intersects the 1 in 200 (0.5% AEP) major flood scenario, representing an extreme storm event with lower annual likelihood but potentially high water reach or depth."
-        ],
-        bullets: [
-            "Identify elevated parking and safe evacuation routes before severe weather warnings are issued."
-        ],
-        linkText: "Tasmanian State Emergency Service (SES)",
-        linkUrl: "https://www.ses.tas.gov.au/"
-    },
-    fl500: {
-        heading: "Major 1 in 500 Base Flood Scenario — Flood Information",
-        paragraphs: [
-            "This parcel intersects the 1 in 500 (0.2% AEP) major flood scenario, capturing rare high-magnitude flood extents."
-        ],
-        bullets: [
-            "Review critical services, electrical equipment, and stored items located near ground level."
-        ],
-        linkText: "Resilient Hobart — City of Hobart",
-        linkUrl: "https://www.hobartcity.com.au/Services/Community-programs/Resilient-Hobart"
-    },
-    fldDepth: {
-        heading: "Major Flood Depth Modelling — Flood Information",
-        paragraphs: [
-            "Modelled flood depth polygons intersect this property. Spatial average depth is area-weighted across the flooded footprint, and MAX indicates the deepest mapped depth class on the lot."
-        ],
-        bullets: [
-            "Even shallow flood depths (0.01–0.30 m) can cause property damage, while deeper water (>0.30 m to >2.0 m) poses serious structural and safety hazards."
-        ],
-        linkText: "Tasmanian State Emergency Service (SES)",
-        linkUrl: "https://www.ses.tas.gov.au/"
-    },
     bf: {
         heading: "Bushfire Prone Area — Sample Information",
         paragraphs: [
@@ -1299,11 +1205,11 @@ function getHazardIcon(key, flagged, evalType) {
     if (evalType === "centroid") {
         return `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>`;
     }
-    if (key === "fl1" || key === "fl200" || key === "fl500" || key === "fldDepth" || key === "er" || key === "inun" || key === "slr") {
-        return `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>`;
-    }
     if (key === "bf" || key === "fh") {
         return `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`;
+    }
+    if (key === "er" || key === "inun" || key === "slr") {
+        return `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>`;
     }
     if (key === "ls" || key === "df0" || key === "df12") {
         return `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>`;
@@ -1472,12 +1378,10 @@ function updateGuidanceSection(assessments) {
     const list = document.getElementById("guidanceList");
 
     const flaggedEntries = [];
-    const seenHeadings = new Set();
     for (const item of assessments) {
         if (!item.flagged) continue;
         const entry = hazardGuidance[item.key] || hazardGuidance[item.title];
-        if (entry && !seenHeadings.has(entry.heading)) {
-            seenHeadings.add(entry.heading);
+        if (entry) {
             flaggedEntries.push(entry);
         }
     }
@@ -1493,27 +1397,12 @@ function updateGuidanceSection(assessments) {
 
 function hasArcadePayload(data) {
     return Boolean(
-        data.fl1 || data.fl200 || data.fl500 || data.flCov || data.fldDepth || data.fldDepthDetail ||
         data.bf || data.fh || data.er || data.inun || data.slr2050 || data.slr2100 ||
         data.ls || data.df0 || data.df12 || data.heat || data.wfe || data.sv
     );
 }
 
 function buildAssessmentsFromURL(data) {
-    const fl1Yes      = isYes(data.fl1);
-    const fl200Yes    = isYes(data.fl200);
-    const fl500Yes    = isYes(data.fl500);
-    const fldDepthYes = isYes(data.fldDepth);
-
-    const covNum = Number(data.flCov);
-    const urlCovText = (data.flCov !== "" && Number.isFinite(covNum))
-        ? "Combined flood scenario coverage: " + Math.min(100, Math.max(0, covNum)) + "%"
-        : "";
-
-    const depthDetailText = (data.fldDepthDetail && data.fldDepthDetail.toLowerCase() !== "none")
-        ? data.fldDepthDetail
-        : (fldDepthYes ? "Modelled flood depth intersects parcel" : "No intersecting major flood depth polygons");
-
     const bfYes      = isYes(data.bf);
     const fhYes      = isYes(data.fh);
     const erYes      = isYes(data.er);
@@ -1538,50 +1427,6 @@ function buildAssessmentsFromURL(data) {
     const svDisplay  = data.sv || "Not supplied";
 
     const allBuilt = [
-        {
-            key: "fl1",
-            evalType: "intersects",
-            layerName: "Major 1pct Base",
-            title: "Major 1pct Base",
-            status: fl1Yes ? "Yes" : "No",
-            detail: "Annual exceedance probability: 1%",
-            coverageText: fl1Yes ? (urlCovText || "Calculating parcel share...") : "",
-            flagged: fl1Yes,
-            visible: fl1Yes
-        },
-        {
-            key: "fl200",
-            evalType: "intersects",
-            layerName: "Major 1in200 Base",
-            title: "Major 1in200 Base",
-            status: fl200Yes ? "Yes" : "No",
-            detail: "Annual exceedance probability: 0.5%",
-            coverageText: fl200Yes ? (urlCovText || "Calculating parcel share...") : "",
-            flagged: fl200Yes,
-            visible: fl200Yes
-        },
-        {
-            key: "fl500",
-            evalType: "intersects",
-            layerName: "Major 1in500 Base",
-            title: "Major 1in500 Base",
-            status: fl500Yes ? "Yes" : "No",
-            detail: "Annual exceedance probability: 0.2%",
-            coverageText: fl500Yes ? (urlCovText || "Calculating parcel share...") : "",
-            flagged: fl500Yes,
-            visible: fl500Yes
-        },
-        {
-            key: "fldDepth",
-            evalType: "intersects",
-            layerName: FLOOD_DEPTH_LAYER_NAME,
-            title: "Major Flood Depth",
-            status: fldDepthYes ? "Yes" : "No",
-            detail: depthDetailText,
-            coverageText: "",
-            flagged: fldDepthYes,
-            visible: fldDepthYes
-        },
         {
             key: "bf",
             evalType: "intersects",
@@ -1711,13 +1556,10 @@ function buildAssessmentsFromURL(data) {
 }
 
 function shouldShowLegend(assessments) {
-    const isFloodOrBushfireReport =
-        rawMode === "flood" ||
-        rawMode === "bushfire" ||
-        WEBMAP_ID === FLOOD_WEBMAP_ID ||
-        WEBMAP_ID === BUSHFIRE_WEBMAP_ID;
+    const isBushfireReport =
+        rawMode === "bushfire" || WEBMAP_ID === BUSHFIRE_WEBMAP_ID;
 
-    if (isFloodOrBushfireReport) {
+    if (isBushfireReport) {
         return true;
     }
 
@@ -2100,11 +1942,6 @@ require([
     }
 
     async function computeSingleCoverage(item, parcelGeometry, parcelAreaSqM) {
-        if (item.key === "fldDepth") {
-            item.coverageText = "";
-            return;
-        }
-
         const cfg = ACTIVE_CONFIGS.find(c => c.key === item.key);
         const layer = findLayer(item.layerName);
 
@@ -2149,7 +1986,7 @@ require([
     async function enrichAssessmentsWithCoverage(assessments, parcelGeometry, parcelAreaSqM) {
         if (!parcelGeometry || parcelAreaSqM <= 0) {
             for (const item of assessments) {
-                if (item.evalType === "intersects" && item.flagged && item.key !== "fldDepth") {
+                if (item.evalType === "intersects" && item.flagged) {
                     item.coverageText = "Parcel area unavailable for share calculation";
                 }
             }
@@ -2195,4 +2032,439 @@ require([
         });
 
         await Promise.all(tasks);
-        renderSummaryAndCards
+        renderSummaryAndCards(assessments);
+        toggleLegendBox(shouldShowLegend(assessments));
+    }
+
+    function uniqueValues(features, field) {
+        const values = [];
+        for (const feature of features) {
+            const attrs = (feature && feature.attributes) || {};
+            const value = String(attrs[field] || "").trim();
+            if (value && !values.some(existing => existing.toLowerCase() === value.toLowerCase())) {
+                values.push(value);
+            }
+        }
+        return values;
+    }
+
+    async function runSpatialAssessment(geometry, parcelAreaSqM) {
+        const hazardGrid = document.getElementById("hazardGrid");
+        const banner = document.getElementById("summaryBanner");
+
+        for (const cfg of HAZARD_CONFIGS) {
+            const layer = findLayer(cfg.layerName);
+            if (layer) {
+                layer.visible = false;
+            }
+        }
+
+        if (!geometry) {
+            banner.textContent = "Property geometry could not be located.";
+            hazardGrid.innerHTML = "";
+            updateGuidanceSection([]);
+            toggleLegendBox(false);
+            return;
+        }
+
+        highlightProperty(geometry);
+
+        const zoomPromise = view.when().then(() =>
+            view.goTo({
+                target: geometry,
+                padding: { top: 55, bottom: 55, left: 55, right: 55 }
+            })
+        );
+
+        const assessments = (await Promise.all(ACTIVE_CONFIGS.map(async cfg => {
+            const layer = findLayer(cfg.layerName);
+
+            if (!layer) {
+                return null;
+            }
+
+            try {
+                if (cfg.evalType === "centroid") {
+                    const hit = await queryCentroidFeature(layer, geometry, cfg.fields, cfg.timeoutMs);
+                    const attrs = (hit && hit.attributes) || {};
+                    const rawVal = hit ? attrs[cfg.field] : null;
+                    let statusText = "Outside Area";
+
+                    if (hit) {
+                        if (rawVal == null || String(rawVal).trim() === "") {
+                            statusText = cfg.key === "sv" ? "No Population" : "No Data";
+                        } else if (cfg.key === "wfe") {
+                            const num = Number(rawVal);
+                            statusText = Number.isFinite(num) ? num.toFixed(2) : String(rawVal).trim();
+                        } else {
+                            statusText = String(rawVal).trim();
+                        }
+                    }
+
+                    return {
+                        key: cfg.key,
+                        evalType: "centroid",
+                        layerName: cfg.layerName,
+                        title: cfg.title,
+                        status: statusText,
+                        detail: cfg.key === "wfe"
+                            ? classifyWildfireExposure(statusText)
+                            : classifySocialVulnerability(statusText),
+                        coverageText: "",
+                        flagged: false,
+                        visible: false
+                    };
+                }
+
+                const features = await queryIntersectingFeatures(
+                    layer,
+                    geometry,
+                    cfg.fields,
+                    false,
+                    cfg.timeoutMs
+                );
+
+                if (cfg.key === "slr") {
+                    let has2050 = false;
+                    let has2100 = false;
+
+                    for (const feature of features) {
+                        const attrs = (feature && feature.attributes) || {};
+                        const val2050 = String(attrs.TR2050_RU || "").trim();
+                        const val2100 = String(attrs.TR2100_RU || "").trim();
+                        if (val2050 === "2050") has2050 = true;
+                        if (val2100 === "2100") has2100 = true;
+                    }
+
+                    const slrIntersects = has2050 || has2100;
+                    layer.visible = slrIntersects;
+
+                    return {
+                        key: cfg.key,
+                        evalType: "intersects",
+                        layerName: cfg.layerName,
+                        title: cfg.title,
+                        status: slrIntersects ? "Yes" : "No",
+                        detail: "2050: " + (has2050 ? "Yes" : "No") + " | 2100: " + (has2100 ? "Yes" : "No"),
+                        coverageText: slrIntersects ? "Calculating parcel share..." : "",
+                        flagged: slrIntersects,
+                        visible: slrIntersects
+                    };
+                }
+
+                if (cfg.key === "er" || cfg.key === "inun") {
+                    const intersects = features.length > 0;
+                    layer.visible = intersects;
+                    const bands = uniqueValues(features, "HAZARD_BAND");
+
+                    return {
+                        key: cfg.key,
+                        evalType: "intersects",
+                        layerName: cfg.layerName,
+                        title: cfg.title,
+                        status: intersects ? "Yes" : "No",
+                        detail: intersects
+                            ? (bands.length ? bands.join(", ") : features.length + " intersecting features")
+                            : "No mapped classifications",
+                        coverageText: intersects ? "Calculating parcel share..." : "",
+                        flagged: intersects,
+                        visible: intersects
+                    };
+                }
+
+                const intersects = features.length > 0;
+                layer.visible = intersects;
+
+                return {
+                    key: cfg.key,
+                    evalType: "intersects",
+                    layerName: cfg.layerName,
+                    title: cfg.title,
+                    status: intersects ? "Yes" : "No",
+                    detail: intersects
+                        ? features.length + " intersecting features"
+                        : "No intersecting features",
+                    coverageText: intersects ? "Calculating parcel share..." : "",
+                    flagged: intersects,
+                    visible: intersects
+                };
+            } catch (error) {
+                console.warn("Assessment warning for " + cfg.title, error);
+                return {
+                    key: cfg.key,
+                    evalType: cfg.evalType,
+                    layerName: cfg.layerName,
+                    title: cfg.title,
+                    status: "Unable to assess",
+                    detail: error && error.message ? error.message : "Check layer access or service configuration",
+                    coverageText: "",
+                    flagged: false,
+                    visible: false
+                };
+            }
+        }))).filter(Boolean);
+
+        renderSummaryAndCards(assessments);
+        toggleLegendBox(shouldShowLegend(assessments));
+
+        await Promise.all([
+            zoomPromise,
+            enrichAssessmentsWithCoverage(assessments, geometry, parcelAreaSqM)
+        ]);
+    }
+
+    async function waitForMapIdle(maxWaitMs = 6000) {
+        await view.when();
+        const start = Date.now();
+        while (view.updating && (Date.now() - start) < maxWaitMs) {
+            await new Promise(resolve => setTimeout(resolve, 150));
+        }
+    }
+
+    async function hasActiveSession() {
+        try {
+            await esriId.checkSignInStatus(PORTAL_URL + "/sharing");
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function markCardsSignInRequired(assessments) {
+        return assessments.map(item => {
+            if (item.evalType === "centroid" && item.status && item.status !== "Not supplied") {
+                return item;
+            }
+            if (item.evalType === "intersects" && item.flagged) {
+                return {
+                    ...item,
+                    coverageText: "Sign in to calculate parcel share"
+                };
+            }
+            return {
+                ...item,
+                status: "Sign in required",
+                detail: "Private group WebMap — click Sign In",
+                coverageText: "",
+                flagged: false,
+                visible: false
+            };
+        });
+    }
+
+    async function findProperty() {
+        const banner = document.getElementById("summaryBanner");
+        const areaEl = document.getElementById("parcelArea");
+        const contextWrapper = document.getElementById("contextWrapper");
+
+        updateGuidanceSection([]);
+        toggleLegendBox(false);
+
+        const initialFromUrl = (!forceFresh && hasArcadePayload(urlHazards))
+            ? buildAssessmentsFromURL(urlHazards)
+            : null;
+
+        if (initialFromUrl) {
+            renderSummaryAndCards(initialFromUrl);
+            toggleLegendBox(shouldShowLegend(initialFromUrl));
+        }
+
+        const signedIn = await hasActiveSession();
+        if (!signedIn) {
+            areaEl.textContent = "Sign in required";
+            if (contextWrapper) contextWrapper.style.display = "none";
+
+            if (initialFromUrl) {
+                const signedOutCards = markCardsSignInRequired(initialFromUrl);
+                renderSummaryAndCards(signedOutCards);
+                toggleLegendBox(shouldShowLegend(signedOutCards));
+                banner.innerHTML =
+                    "<span>Showing URL summary values. This WebMap is restricted to authorized groups — click <strong>Sign In</strong> to load the map and live spatial layers.</span>";
+            } else {
+                const signedOutCards = markCardsSignInRequired(
+                    ACTIVE_CONFIGS.map(cfg => ({
+                        key: cfg.key,
+                        evalType: cfg.evalType,
+                        layerName: cfg.layerName,
+                        title: cfg.title,
+                        status: "Sign in required",
+                        detail: "Private group WebMap — click Sign In",
+                        coverageText: "",
+                        flagged: false,
+                        visible: false
+                    }))
+                );
+                renderSummaryAndCards(signedOutCards);
+                toggleLegendBox(false);
+                banner.innerHTML =
+                    "<span>This WebMap is shared privately with groups. Click <strong>Sign In</strong> above to access the map and run spatial assessment.</span>";
+            }
+            return;
+        }
+
+        if (!pid && !address) {
+            areaEl.textContent = "Not available";
+            if (!initialFromUrl) {
+                banner.textContent = "No property PID or address was supplied.";
+            }
+            return;
+        }
+
+        try {
+            await webmap.load();
+            await view.when();
+            configureLegendLayers();
+
+            if (!webmap.layers.includes(highlightLayer)) {
+                webmap.add(highlightLayer);
+            }
+
+            if (initialFromUrl) {
+                applyLayerVisibilityFromAssessments(initialFromUrl);
+            }
+
+            const cadastreLayer = findCadastre();
+            if (!cadastreLayer) {
+                areaEl.textContent = "Not available";
+                if (!initialFromUrl) {
+                    banner.textContent = "Cadastre layer not found in this map.";
+                }
+                return;
+            }
+
+            await safeLoadLayer(cadastreLayer, 10000, "Cadastre load");
+
+            const query = cadastreLayer.createQuery();
+            query.returnGeometry = true;
+            query.outFields = ["*"];
+            query.num = 10;
+
+            if (pid) {
+                const escapedPid = pid.replace(/'/g, "''");
+                query.where = isNaN(Number(pid))
+                    ? "PID = '" + escapedPid + "'"
+                    : "(PID = '" + escapedPid + "' OR PID = " + Number(pid) + ")";
+            } else {
+                const escapedAddr = address.replace(/'/g, "''").toUpperCase();
+                query.where = "UPPER(PROPERTY_ADDRESS) = '" + escapedAddr + "'";
+            }
+
+            let results = await cadastreLayer.queryFeatures(query);
+
+            if ((!results.features || !results.features.length) && !pid && address) {
+                const fallbackQuery = cadastreLayer.createQuery();
+                fallbackQuery.returnGeometry = true;
+                fallbackQuery.outFields = ["*"];
+                fallbackQuery.num = 10;
+                fallbackQuery.where = "UPPER(ADDRESS) = '" + address.replace(/'/g, "''").toUpperCase() + "'";
+                results = await cadastreLayer.queryFeatures(fallbackQuery);
+            }
+
+            if (!results.features || !results.features.length) {
+                areaEl.textContent = "Not available";
+                if (!initialFromUrl) {
+                    banner.textContent = "Property not found in Cadastre layer.";
+                    if (contextWrapper) contextWrapper.style.display = "none";
+                }
+                return;
+            }
+
+            const property = results.features[0];
+            const attrs = (property && property.attributes) || {};
+
+            if (!pid && attrs.PID != null && String(attrs.PID).trim() !== "") {
+                document.getElementById("pid").textContent = String(attrs.PID).trim();
+            }
+            if (!address) {
+                const resolvedAddress = attrs.PROPERTY_ADDRESS || attrs.ADDRESS || "";
+                if (String(resolvedAddress).trim() !== "") {
+                    document.getElementById("address").textContent = String(resolvedAddress).trim();
+                }
+            }
+
+            const parcelGeometry = property.geometry;
+            const parcelAreaSqM = computeAreaSqMeters(parcelGeometry);
+            areaEl.textContent = parcelAreaSqM > 0 ? formatArea(parcelAreaSqM) : "Not available";
+
+            highlightProperty(parcelGeometry);
+
+            if (initialFromUrl) {
+                await view.goTo({
+                    target: parcelGeometry,
+                    padding: { top: 55, bottom: 55, left: 55, right: 55 }
+                });
+                await enrichAssessmentsWithCoverage(initialFromUrl, parcelGeometry, parcelAreaSqM);
+            } else {
+                await runSpatialAssessment(parcelGeometry, parcelAreaSqM);
+            }
+        } catch (err) {
+            console.warn("Map/cadastre enrichment skipped:", err);
+            areaEl.textContent = "Not available";
+            if (!initialFromUrl) {
+                banner.textContent = isAuthError(err)
+                    ? "Sign in required to access restricted map or parcel data. Use the Sign In button above."
+                    : "Unable to complete spatial assessment for this property.";
+            }
+        }
+    }
+
+    const mapReady = findProperty();
+
+    window.printReport = async function() {
+        const buttons = document.querySelectorAll(".button");
+        const printImage = document.getElementById("printMapImage");
+
+        buttons.forEach(btn => {
+            const labelEl = btn.querySelector("span");
+            if (labelEl) {
+                labelEl.textContent = "Preparing map...";
+            } else {
+                btn.textContent = "Preparing map...";
+            }
+            btn.disabled = true;
+        });
+
+        try {
+            await mapReady;
+            await waitForMapIdle(6000);
+
+            const screenshot = await view.takeScreenshot({
+                format: "png"
+            });
+
+            printImage.src = screenshot.dataUrl;
+
+            await new Promise((resolve, reject) => {
+                if (printImage.complete && printImage.naturalWidth > 0) {
+                    resolve();
+                    return;
+                }
+                printImage.onload = resolve;
+                printImage.onerror = reject;
+            });
+
+            window.print();
+        } catch (error) {
+            console.error("Print error:", error);
+            alert("Unable to capture the map. Check the browser console.");
+        } finally {
+            buttons.forEach(btn => {
+                const labelEl = btn.querySelector("span");
+                if (labelEl) {
+                    labelEl.textContent = "PRINT / SAVE AS PDF";
+                } else {
+                    btn.textContent = "PRINT / SAVE AS PDF";
+                }
+                btn.disabled = false;
+            });
+        }
+    };
+
+    window.addEventListener("afterprint", function() {
+        view.resize();
+    });
+});
+</script>
+
+</body>
+</html>
