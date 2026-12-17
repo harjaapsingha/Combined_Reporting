@@ -862,7 +862,6 @@ body {
 const OAUTH_APP_ID = "CE0ZbRtQykE734Ev";
 const PORTAL_URL = "https://www.arcgis.com";
 const DEFAULT_WEBMAP_ID = "11a64cb3eb6f449fbdbf76afb8560580";
-const BUSHFIRE_WEBMAP_ID = "6e9a1a6387f64cd7a21d64dc15fee86e";
 
 const params = new URLSearchParams(window.location.search);
 const pid = (params.get("pid") || "").trim();
@@ -881,13 +880,6 @@ const REPORT_MODES = {
         badge: "",
         webmapId: DEFAULT_WEBMAP_ID,
         keys: null
-    },
-    bushfire: {
-        title: "Safer Hobart Bushfire Intelligence Report",
-        subtitle: "CITY OF HOBART | BUSHFIRE & WILDFIRE HAZARD ASSESSMENT",
-        badge: "Filtered: Bushfire View",
-        webmapId: BUSHFIRE_WEBMAP_ID,
-        keys: ["bf", "fh", "wfe", "sv"]
     },
     coastal: {
         title: "Safer Hobart Coastal Intelligence Report",
@@ -913,24 +905,6 @@ const REPORT_MODES = {
 };
 
 const HAZARD_CONFIGS = [
-    {
-        key: "bf",
-        evalType: "intersects",
-        layerName: "Bushfire Prone Area",
-        title: "Bushfire Prone Area",
-        fields: ["OBJECTID"],
-        timeoutMs: 8000,
-        timeoutFallbackText: "Intersecting (area calculation unavailable)"
-    },
-    {
-        key: "fh",
-        evalType: "intersects",
-        layerName: "Fire History",
-        title: "Fire History",
-        fields: ["OBJECTID"],
-        timeoutMs: 8000,
-        timeoutFallbackText: "Intersecting (area calculation unavailable)"
-    },
     {
         key: "er",
         evalType: "intersects",
@@ -995,15 +969,6 @@ const HAZARD_CONFIGS = [
         timeoutFallbackText: "Intersecting (area calculation unavailable)"
     },
     {
-        key: "wfe",
-        evalType: "centroid",
-        layerName: "Hobart Wildfire Exposure Index SA1 Level",
-        title: "Wildfire Exposure Index (SA1)",
-        field: "mean_exp",
-        fields: ["OBJECTID", "mean_exp"],
-        timeoutMs: 8000
-    },
-    {
         key: "sv",
         evalType: "centroid",
         layerName: "Hobart Social Vulnerability SA1 Level",
@@ -1015,31 +980,6 @@ const HAZARD_CONFIGS = [
 ];
 
 const hazardGuidance = {
-    bf: {
-        heading: "Bushfire Prone Area — Sample Information",
-        paragraphs: [
-            "Sample paragraph 1: This property intersects a mapped Bushfire Prone Area. Properties near bushfire-prone vegetation can face radiant heat, windborne embers, and smoke during high fire-danger days.",
-            "Sample paragraph 2: New buildings, extensions, or certain developments may require a Bushfire Hazard Management Plan and alignment with applicable building standards."
-        ],
-        bullets: [
-            "Sample action: Prepare and practice a household Bushfire Survival Plan.",
-            "Sample action: Clear dry leaves, bark, and debris from gutters, decks, and around buildings."
-        ],
-        linkText: "Tasmania Fire Service",
-        linkUrl: "https://www.fire.tas.gov.au/"
-    },
-    fh: {
-        heading: "Fire History — Sample Information",
-        paragraphs: [
-            "Sample paragraph 1: Historical fire records intersect or sit near this property, showing past fire activity in the local landscape."
-        ],
-        bullets: [
-            "Sample action: Monitor vegetation fuel loads and regrowth around the property.",
-            "Sample action: Check current local restrictions before conducting any burn-offs."
-        ],
-        linkText: "Tasmania Fire Service",
-        linkUrl: "https://www.fire.tas.gov.au/"
-    },
     er: {
         heading: "Coastal Erosion — Sample Information",
         paragraphs: [
@@ -1410,8 +1350,6 @@ function loadExternalModeScript(modeName) {
             return activeMode.buildFromURL(data, isYes);
         }
 
-        const bfYes       = isYes(data.bf);
-        const fhYes       = isYes(data.fh);
         const erYes       = isYes(data.er);
         const inunYes     = isYes(data.inun);
         const slr2050Yes  = isYes(data.slr2050);
@@ -1430,32 +1368,9 @@ function loadExternalModeScript(modeName) {
             ? (data.inunBands && data.inunBands.toLowerCase() !== "none" ? data.inunBands : "Intersecting features")
             : "No mapped classifications";
 
-        const wfeDisplay = data.wfe || "Not supplied";
-        const svDisplay  = data.sv || "Not supplied";
+        const svDisplay = data.sv || "Not supplied";
 
         const allBuilt = [
-            {
-                key: "bf",
-                evalType: "intersects",
-                layerName: "Bushfire Prone Area",
-                title: "Bushfire Prone Area",
-                status: bfYes ? "Yes" : "No",
-                detail: bfYes ? "Flagged in property assessment" : "No intersecting features",
-                coverageText: bfYes ? "Calculating parcel share..." : "",
-                flagged: bfYes,
-                visible: bfYes
-            },
-            {
-                key: "fh",
-                evalType: "intersects",
-                layerName: "Fire History",
-                title: "Fire History",
-                status: fhYes ? "Yes" : "No",
-                detail: fhYes ? "Flagged in property assessment" : "No intersecting features",
-                coverageText: fhYes ? "Calculating parcel share..." : "",
-                flagged: fhYes,
-                visible: fhYes
-            },
             {
                 key: "er",
                 evalType: "intersects",
@@ -1534,17 +1449,6 @@ function loadExternalModeScript(modeName) {
                 visible: heatYes
             },
             {
-                key: "wfe",
-                evalType: "centroid",
-                layerName: "Hobart Wildfire Exposure Index SA1 Level",
-                title: "Wildfire Exposure Index (SA1)",
-                status: wfeDisplay,
-                detail: classifyWildfireExposure(wfeDisplay),
-                coverageText: "",
-                flagged: false,
-                visible: false
-            },
-            {
                 key: "sv",
                 evalType: "centroid",
                 layerName: "Hobart Social Vulnerability SA1 Level",
@@ -1561,7 +1465,7 @@ function loadExternalModeScript(modeName) {
     }
 
     function shouldShowLegend(assessments) {
-        if (rawMode === "bushfire" || WEBMAP_ID === BUSHFIRE_WEBMAP_ID) return true;
+        if (rawMode === "bushfire") return true;
         return Array.isArray(assessments) && assessments.some(item =>
             item.evalType === "intersects" && Boolean(item.flagged || item.visible)
         );
