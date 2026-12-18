@@ -5,7 +5,7 @@ window.SAFER_HOBART_MODES.heat = {
     subtitle: "CITY OF HOBART | RESIDENTIAL HEAT RISK & SUSCEPTIBILITY",
     badge: "Filtered: Heat View",
     webmapId: "16def69581a14e73998a46a570d19b81",
-    keys: ["heat", "sv"],
+    keys: ["heat"],
     hsiScale: [
         "1 - (Minimal)",
         "2 - (Very Low)",
@@ -27,15 +27,6 @@ window.SAFER_HOBART_MODES.heat = {
             fields: ["CHR_Index"],
             timeoutMs: 12000,
             timeoutFallbackText: "Intersecting (area calculation unavailable)"
-        },
-        {
-            key: "sv",
-            evalType: "centroid",
-            layerName: "Hobart Social Vulnerability SA1 Level",
-            title: "Social Vulnerability (SA1)",
-            field: "sv_ind",
-            fields: ["OBJECTID", "sv_ind"],
-            timeoutMs: 8000
         }
     ],
     buildFromURL: function(data, isYes) {
@@ -48,18 +39,6 @@ window.SAFER_HOBART_MODES.heat = {
                     : "Flagged in property assessment"))
             : ((data.heatDetail || "").trim() || "No intersecting features");
 
-        const svDisplay = data.sv || "Not supplied";
-        const svStr = String(svDisplay).trim();
-        const svNum = Number(svStr);
-        let svDetail = "Hobart SA1 Social Vulnerability Index";
-        if (svStr === "1") {
-            svDetail = "1 — Least Vulnerable (1–10 scale)";
-        } else if (svStr === "10") {
-            svDetail = "10 — Most Vulnerable (1–10 scale)";
-        } else if (Number.isFinite(svNum) && svNum >= 1 && svNum <= 10) {
-            svDetail = "SA1 Decile " + svNum + " of 10 (1 = Least, 10 = Most Vulnerable)";
-        }
-
         return [
             {
                 key: "heat",
@@ -71,17 +50,6 @@ window.SAFER_HOBART_MODES.heat = {
                 coverageText: "",
                 flagged: heatYes,
                 visible: heatYes
-            },
-            {
-                key: "sv",
-                evalType: "centroid",
-                layerName: "Hobart Social Vulnerability SA1 Level",
-                title: "Social Vulnerability (SA1)",
-                status: svDisplay,
-                detail: svDetail,
-                coverageText: "",
-                flagged: false,
-                visible: false
             }
         ];
     },
