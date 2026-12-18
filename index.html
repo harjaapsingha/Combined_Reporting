@@ -295,6 +295,13 @@ body {
     border-left-color: var(--index);
 }
 
+.hazard-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
 .hazard-card-title {
     font-size: 11px;
     color: var(--muted);
@@ -331,48 +338,6 @@ body {
     color: var(--text);
     margin-top: 5px;
     font-variant-numeric: tabular-nums;
-}
-
-.heat-scale-box {
-    display: none;
-    margin-top: 16px;
-    padding: 14px 16px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: #FFF8F2;
-}
-
-.heat-scale-box.visible {
-    display: block;
-}
-
-.heat-scale-title {
-    font-size: 12px;
-    font-weight: bold;
-    color: var(--dark-blue);
-    margin-bottom: 6px;
-}
-
-.heat-scale-detail {
-    font-size: 11.5px;
-    color: var(--muted);
-    margin-bottom: 10px;
-}
-
-.heat-scale-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
-    gap: 8px;
-}
-
-.heat-scale-item {
-    background: #ffffff;
-    border: 1px solid #EBCBB2;
-    border-radius: 5px;
-    padding: 7px 10px;
-    font-size: 11.5px;
-    font-weight: bold;
-    color: #4E3629;
 }
 
 .sub-section-title {
@@ -657,15 +622,13 @@ body {
         object-fit: contain;
     }
 
-    .legend-box.visible,
-    .heat-scale-box.visible {
+    .legend-box.visible {
         display: block !important;
     }
 
     .section,
     .header,
     .legend-box,
-    .heat-scale-box,
     .footer {
         break-inside: avoid;
     }
@@ -827,12 +790,6 @@ body {
 
         <div class="grid-2" id="hazardGrid"></div>
 
-        <div id="heatScaleBox" class="heat-scale-box">
-            <div class="heat-scale-title">HEAT SUSCEPTIBILITY INDEX — 2025 RASTER SCALE (1–10)</div>
-            <div id="heatScaleDetail" class="heat-scale-detail"></div>
-            <div id="heatScaleGrid" class="heat-scale-grid"></div>
-        </div>
-
         <div id="contextWrapper" style="display: none;">
             <div class="sub-section-title">
                 <svg class="svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -902,23 +859,9 @@ body {
 </div>
 
 <script>
-(function () {
 const OAUTH_APP_ID = "CE0ZbRtQykE734Ev";
 const PORTAL_URL = "https://www.arcgis.com";
 const DEFAULT_WEBMAP_ID = "11a64cb3eb6f449fbdbf76afb8560580";
-
-const DEFAULT_HSI_SCALE = [
-    "1 - (Minimal)",
-    "2 - (Very Low)",
-    "3 - (Relatively Low)",
-    "4 - (Moderately Low)",
-    "5 - (Medium)",
-    "6 -(Relatively Moderate)",
-    "7 - (Moderately High)",
-    "8 - (Relatively High)",
-    "9 - (Very High)",
-    "10 - (Extremely High)"
-];
 
 const params = new URLSearchParams(window.location.search);
 const pid = (params.get("pid") || "").trim();
@@ -938,86 +881,80 @@ const REPORT_MODES = {
         webmapId: DEFAULT_WEBMAP_ID,
         keys: null
     },
-    bushfire: {
-        title: "Safer Hobart Bushfire Intelligence Report",
-        subtitle: "CITY OF HOBART | BUSHFIRE & WILDFIRE EXPOSURE ASSESSMENT",
-        badge: "Filtered: Bushfire View",
-        keys: ["bf", "fh", "wfe", "sv"]
+    coastal: {
+        title: "Safer Hobart Coastal Intelligence Report",
+        subtitle: "CITY OF HOBART | COASTAL EROSION, INUNDATION & SEA LEVEL RISE",
+        badge: "Filtered: Coastal View",
+        webmapId: DEFAULT_WEBMAP_ID,
+        keys: ["er", "inun", "slr", "sv"]
     },
-    flood: {
-        title: "Safer Hobart Flood Intelligence Report",
-        subtitle: "CITY OF HOBART | FLOOD & OVERLAND FLOW ASSESSMENT",
-        badge: "Filtered: Flood View",
-        keys: ["fl1", "fl200", "fl500", "fldDepth", "sv"]
+    slope: {
+        title: "Safer Hobart Slope & Debris Flow Report",
+        subtitle: "CITY OF HOBART | LANDSLIDE & DEBRIS FLOW HAZARD ASSESSMENT",
+        badge: "Filtered: Slope & Debris Flow View",
+        webmapId: DEFAULT_WEBMAP_ID,
+        keys: ["ls", "df0", "df12", "sv"]
     },
     heat: {
         title: "Safer Hobart Urban Heat Intelligence Report",
-        subtitle: "CITY OF HOBART | RESIDENTIAL HEAT RISK & SUSCEPTIBILITY",
+        subtitle: "CITY OF HOBART | RESIDENTIAL HEAT RISK ASSESSMENT",
         badge: "Filtered: Urban Heat View",
+        webmapId: DEFAULT_WEBMAP_ID,
         keys: ["heat", "sv"]
     }
 };
 
 const HAZARD_CONFIGS = [
     {
-        key: "bf",
+        key: "er",
         evalType: "intersects",
-        layerName: "Bushfire Prone Areas",
-        title: "Bushfire Prone Areas",
+        layerName: "Coastal Erosion Hazard Bands",
+        title: "Coastal Erosion",
+        fields: ["OBJECTID", "HAZARD_BAND"],
+        timeoutMs: 8000,
+        timeoutFallbackText: "Intersecting (area calculation unavailable)"
+    },
+    {
+        key: "inun",
+        evalType: "intersects",
+        layerName: "Coastal Inundation Hazard Bands",
+        title: "Coastal Inundation",
+        fields: ["OBJECTID", "HAZARD_BAND"],
+        timeoutMs: 8000,
+        timeoutFallbackText: "Intersecting (area calculation unavailable)"
+    },
+    {
+        key: "slr",
+        evalType: "intersects",
+        layerName: "Coastal Projected Sea Level Rise",
+        title: "Sea Level Rise 2050 & 2100",
+        fields: ["OBJECTID", "TR2050_RU", "TR2100_RU"],
+        timeoutMs: 8000,
+        timeoutFallbackText: "Intersecting (area calculation unavailable)"
+    },
+    {
+        key: "ls",
+        evalType: "intersects",
+        layerName: "History - Landslide Polygon",
+        title: "Historical Landslides",
+        fields: ["OBJECTID"],
+        timeoutMs: 45000,
+        timeoutFallbackText: "Mapped within historical landslide zone"
+    },
+    {
+        key: "df0",
+        evalType: "intersects",
+        layerName: "GCC SSP3 7.0 Current Climate 1 in 20 Hazard Class",
+        title: "Debris Flow (Current Climate)",
         fields: ["OBJECTID"],
         timeoutMs: 12000,
         timeoutFallbackText: "Intersecting (area calculation unavailable)"
     },
     {
-        key: "fh",
+        key: "df12",
         evalType: "intersects",
-        layerName: "Bushfire Hazard",
-        title: "Bushfire Hazard",
-        fields: ["OBJECTID"],
-        timeoutMs: 12000,
-        timeoutFallbackText: "Intersecting (area calculation unavailable)"
-    },
-    {
-        key: "wfe",
-        evalType: "centroid",
-        layerName: "Wildfire Exposure SA1",
-        title: "Wildfire Exposure (SA1)",
-        field: "wfe_mean",
-        fields: ["OBJECTID", "wfe_mean"],
-        timeoutMs: 8000
-    },
-    {
-        key: "fl1",
-        evalType: "intersects",
-        layerName: "Flood Hazard 1% AEP",
-        title: "Flood Hazard (1% AEP)",
-        fields: ["OBJECTID"],
-        timeoutMs: 12000,
-        timeoutFallbackText: "Intersecting (area calculation unavailable)"
-    },
-    {
-        key: "fl200",
-        evalType: "intersects",
-        layerName: "Flood Hazard 0.5% AEP (1 in 200)",
-        title: "Flood Hazard (0.5% AEP / 1 in 200)",
-        fields: ["OBJECTID"],
-        timeoutMs: 12000,
-        timeoutFallbackText: "Intersecting (area calculation unavailable)"
-    },
-    {
-        key: "fl500",
-        evalType: "intersects",
-        layerName: "Flood Hazard 0.2% AEP (1 in 500)",
-        title: "Flood Hazard (0.2% AEP / 1 in 500)",
-        fields: ["OBJECTID"],
-        timeoutMs: 12000,
-        timeoutFallbackText: "Intersecting (area calculation unavailable)"
-    },
-    {
-        key: "fldDepth",
-        evalType: "intersects",
-        layerName: "Flood Depth",
-        title: "Flood Depth",
+        layerName: "GCC SSP3 7.0 2100 Climate 1 in 20 Hazard Class",
+        title: "Debris Flow (2100 Climate)",
         fields: ["OBJECTID"],
         timeoutMs: 12000,
         timeoutFallbackText: "Intersecting (area calculation unavailable)"
@@ -1027,7 +964,7 @@ const HAZARD_CONFIGS = [
         evalType: "intersects",
         layerName: "Residential Heat Risk Index in Hobart",
         title: "Residential Heat Risk",
-        fields: ["CHR_Index"],
+        fields: ["OBJECTID"],
         timeoutMs: 12000,
         timeoutFallbackText: "Intersecting (area calculation unavailable)"
     },
@@ -1043,81 +980,82 @@ const HAZARD_CONFIGS = [
 ];
 
 const hazardGuidance = {
-    bf: {
-        heading: "Bushfire Prone Areas — Sample Information",
+    er: {
+        heading: "Coastal Erosion — Sample Information",
         paragraphs: [
-            "Sample paragraph 1: Mapped bushfire prone areas intersect or lie near this parcel, meaning vegetation and terrain may present bushfire exposure during high fire-danger days."
+            "Sample paragraph 1: Mapped coastal erosion hazard bands intersect this parcel, indicating areas potentially subject to shoreline movement or erosion over time."
         ],
         bullets: [
-            "Sample action: Clear dry leaves, bark, and flammable materials from gutters, roofs, decks, and around structures.",
-            "Sample action: Review a Bushfire Survival Plan for your household well ahead of the fire season."
+            "Sample action: Check drainage outlets, retaining walls, and ground stability near coastal edges.",
+            "Sample action: Consider long-term coastal erosion projections early when planning works."
         ],
-        linkText: "Tasmania Fire Service",
-        linkUrl: "https://www.fire.tas.gov.au/"
+        linkText: "Resilient Hobart — City of Hobart",
+        linkUrl: "https://www.hobartcity.com.au/Services/Community-programs/Resilient-Hobart"
     },
-    fh: {
-        heading: "Bushfire Hazard — Sample Information",
+    inun: {
+        heading: "Coastal Inundation — Sample Information",
         paragraphs: [
-            "Sample paragraph 1: Mapped bushfire hazard affects this property, reflecting potential flame, ember, or radiant heat exposure."
+            "Sample paragraph 1: Mapped coastal inundation hazard bands intersect this property, reflecting potential water coverage during elevated sea levels or storm surge."
         ],
         bullets: [
-            "Sample action: Maintain defensible space and keep access clear for emergency vehicles where applicable."
-        ],
-        linkText: "Tasmania Fire Service",
-        linkUrl: "https://www.fire.tas.gov.au/"
-    },
-    fl1: {
-        heading: "Flood Hazard (1% AEP) — Sample Information",
-        paragraphs: [
-            "Sample paragraph 1: This property intersects 1% Annual Exceedance Probability flood mapping, indicating potential inundation during severe flood events."
-        ],
-        bullets: [
-            "Sample action: Check floor levels, drainage paths, and low-lying electrical or storage areas."
+            "Sample action: Identify low-lying areas, sub-floors, and access routes affected during severe coastal events.",
+            "Sample action: Plan how to protect important equipment, vehicles, or items ahead of warnings."
         ],
         linkText: "Tasmanian State Emergency Service (SES)",
         linkUrl: "https://www.ses.tas.gov.au/"
     },
-    fl200: {
-        heading: "Flood Hazard (0.5% AEP / 1 in 200) — Sample Information",
+    slr: {
+        heading: "Sea Level Rise 2050 & 2100 — Sample Information",
         paragraphs: [
-            "Sample paragraph 1: This parcel intersects 0.5% AEP (1-in-200) flood mapping for high-severity rainfall or flood scenarios."
+            "Sample paragraph 1: Projected sea level rise mapping (2050 and/or 2100) intersects this parcel, highlighting long-term shifts in high-water and storm-tide reach."
         ],
         bullets: [
-            "Sample action: Identify safe evacuation routes and avoid driving through floodwater."
+            "Sample action: Factor multi-decade sea level projections into long-term maintenance and property upgrades."
+        ],
+        linkText: "Resilient Hobart — City of Hobart",
+        linkUrl: "https://www.hobartcity.com.au/Services/Community-programs/Resilient-Hobart"
+    },
+    ls: {
+        heading: "Historical Landslides — Sample Information",
+        paragraphs: [
+            "Sample paragraph 1: Historical landslide mapping intersects or borders this property, indicating past slope movement or instability in the area."
+        ],
+        bullets: [
+            "Sample action: Watch for signs of ground movement, cracking, or changes in surface water or seepage.",
+            "Sample action: Avoid unapproved earthworks or concentrating runoff onto sloping ground."
         ],
         linkText: "Tasmanian State Emergency Service (SES)",
         linkUrl: "https://www.ses.tas.gov.au/"
     },
-    fl500: {
-        heading: "Flood Hazard (0.2% AEP / 1 in 500) — Sample Information",
+    df0: {
+        heading: "Debris Flow (Current Climate) — Sample Information",
         paragraphs: [
-            "Sample paragraph 1: This parcel intersects 0.2% AEP (1-in-500) extreme flood extent mapping."
+            "Sample paragraph 1: This parcel intersects mapped 1-in-20 debris flow hazard areas under current climate conditions."
         ],
         bullets: [
-            "Sample action: Factor extreme flood extents into long-term property planning and emergency readiness."
+            "Sample action: Keep overland flow paths, culverts, and drainage channels clear of debris."
         ],
         linkText: "Tasmanian State Emergency Service (SES)",
         linkUrl: "https://www.ses.tas.gov.au/"
     },
-    fldDepth: {
-        heading: "Flood Depth — Sample Information",
+    df12: {
+        heading: "Debris Flow (2100 Climate) — Sample Information",
         paragraphs: [
-            "Sample paragraph 1: Mapped flood depth intersects this property, indicating potential water depths during modelled flood events."
+            "Sample paragraph 1: This parcel intersects projected 1-in-20 debris flow hazard areas under 2100 climate scenarios."
         ],
         bullets: [
-            "Sample action: Review which parts of the parcel and access ways experience deeper ponding or flow."
+            "Sample action: Factor future runoff and slope drainage resilience into property upgrades."
         ],
-        linkText: "Tasmanian State Emergency Service (SES)",
-        linkUrl: "https://www.ses.tas.gov.au/"
+        linkText: "Resilient Hobart — City of Hobart",
+        linkUrl: "https://www.hobartcity.com.au/Services/Community-programs/Resilient-Hobart"
     },
     heat: {
-        heading: "Residential Heat Risk & Susceptibility — Sample Information",
+        heading: "Residential Heat Risk — Sample Information",
         paragraphs: [
-            "Sample paragraph 1: This parcel falls within a mapped residential heat risk area in Hobart, where elevated temperatures and urban heat retention can increase heat stress during hot weather."
+            "Sample paragraph 1: This parcel falls within a mapped residential heat risk area in Hobart, where elevated temperatures may increase heat stress."
         ],
         bullets: [
-            "Sample action: Improve shading, cross-ventilation, and roof or ceiling insulation where practical.",
-            "Sample action: Plan cooling strategies and check on vulnerable household members or neighbours during heatwaves."
+            "Sample action: Improve shading, cross-ventilation, and roof/wall insulation where possible."
         ],
         linkText: "Resilient Hobart — City of Hobart",
         linkUrl: "https://www.hobartcity.com.au/Services/Community-programs/Resilient-Hobart"
@@ -1138,10 +1076,7 @@ function loadExternalModeScript(modeName) {
                 REPORT_MODES[modeName] = loaded;
                 if (Array.isArray(loaded.configs)) {
                     loaded.configs.forEach(cfg => {
-                        const idx = HAZARD_CONFIGS.findIndex(existing => existing.key === cfg.key);
-                        if (idx >= 0) {
-                            HAZARD_CONFIGS[idx] = { ...HAZARD_CONFIGS[idx], ...cfg };
-                        } else {
+                        if (!HAZARD_CONFIGS.some(existing => existing.key === cfg.key)) {
                             HAZARD_CONFIGS.push(cfg);
                         }
                     });
@@ -1223,16 +1158,6 @@ function loadExternalModeScript(modeName) {
         return String(val || "").trim().toLowerCase() === "yes";
     }
 
-    function hasHeatArcadeResult(data) {
-        return Boolean(
-            (data.heat && String(data.heat).trim() !== "") ||
-            (data.heatRiskIndex && String(data.heatRiskIndex).trim() !== "") ||
-            (data.heatDetail && String(data.heatDetail).trim() !== "") ||
-            (data.hsi && String(data.hsi).trim() !== "") ||
-            (data.hsiDetail && String(data.hsiDetail).trim() !== "")
-        );
-    }
-
     function getHazardIcon(key, flagged, evalType) {
         if (evalType === "centroid") {
             return `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>`;
@@ -1240,8 +1165,11 @@ function loadExternalModeScript(modeName) {
         if (key === "bf" || key === "fh") {
             return `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`;
         }
-        if (["fl1", "fl200", "fl500", "fldDepth"].includes(key)) {
+        if (["er", "inun", "slr", "fl1", "fl200", "fl500", "fldDepth"].includes(key)) {
             return `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>`;
+        }
+        if (key === "ls" || key === "df0" || key === "df12") {
+            return `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>`;
         }
         if (key === "heat") {
             return `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>`;
@@ -1350,33 +1278,6 @@ function loadExternalModeScript(modeName) {
         `;
     }
 
-    function renderHeatScalePanel() {
-        const box = document.getElementById("heatScaleBox");
-        const detailEl = document.getElementById("heatScaleDetail");
-        const gridEl = document.getElementById("heatScaleGrid");
-        if (!box || !detailEl || !gridEl) return;
-
-        if (rawMode !== "heat") {
-            box.classList.remove("visible");
-            gridEl.innerHTML = "";
-            return;
-        }
-
-        const modeObj = window.SAFER_HOBART_MODES && window.SAFER_HOBART_MODES.heat;
-        const scaleList = (modeObj && Array.isArray(modeObj.hsiScale) && modeObj.hsiScale.length)
-            ? modeObj.hsiScale
-            : DEFAULT_HSI_SCALE;
-
-        const hsiDetailText = (urlHazards.hsiDetail || "").trim() ||
-            "Heat Susceptibility Index (Heat Susceptibility Index 2025 in City of Hobart) — compare map shading to 1 (Minimal) – 10 (Extremely High)";
-
-        box.classList.add("visible");
-        detailEl.textContent = hsiDetailText;
-        gridEl.innerHTML = scaleList.map(label => `
-            <div class="heat-scale-item">${escapeHTML(label)}</div>
-        `).join("");
-    }
-
     function renderGuidanceItem(entry) {
         const heading = `
             <svg class="svg-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1440,7 +1341,7 @@ function loadExternalModeScript(modeName) {
     }
 
     function hasArcadePayload(data) {
-        const checkKeys = ACTIVE_CONFIGS.map(c => c.key).concat(["heatRiskIndex", "heatDetail", "hsi", "hsiDetail"]);
+        const checkKeys = ACTIVE_CONFIGS.map(c => c.key).concat(["slr2050", "slr2100"]);
         return checkKeys.some(k => Boolean(data[k]));
     }
 
@@ -1449,99 +1350,92 @@ function loadExternalModeScript(modeName) {
             return activeMode.buildFromURL(data, isYes);
         }
 
-        const bfYes       = isYes(data.bf);
-        const fhYes       = isYes(data.fh);
-        const fl1Yes      = isYes(data.fl1);
-        const fl200Yes    = isYes(data.fl200);
-        const fl500Yes    = isYes(data.fl500);
-        const fldDepthYes = isYes(data.fldDepth);
+        const erYes       = isYes(data.er);
+        const inunYes     = isYes(data.inun);
+        const slr2050Yes  = isYes(data.slr2050);
+        const slr2100Yes  = isYes(data.slr2100);
+        const slrYes      = slr2050Yes || slr2100Yes;
+        const lsYes       = isYes(data.ls);
+        const df0Yes      = isYes(data.df0);
+        const df12Yes     = isYes(data.df12);
         const heatYes     = isYes(data.heat);
 
-        const chrVal = (data.heatRiskIndex || "").trim();
-        const heatDetail = heatYes
-            ? ((data.heatDetail || "").trim() || (chrVal ? "CHR_Index: " + chrVal : "Flagged in property assessment"))
-            : "No intersecting features";
+        const erDetail = erYes
+            ? (data.erBands && data.erBands.toLowerCase() !== "none" ? data.erBands : "Intersecting features")
+            : "No mapped classifications";
 
-        const wfeDisplay = data.wfe || "Not supplied";
+        const inunDetail = inunYes
+            ? (data.inunBands && data.inunBands.toLowerCase() !== "none" ? data.inunBands : "Intersecting features")
+            : "No mapped classifications";
+
         const svDisplay = data.sv || "Not supplied";
 
         const allBuilt = [
             {
-                key: "bf",
+                key: "er",
                 evalType: "intersects",
-                layerName: "Bushfire Prone Areas",
-                title: "Bushfire Prone Areas",
-                status: bfYes ? "Yes" : "No",
-                detail: bfYes ? "Flagged in property assessment" : "No intersecting features",
-                coverageText: bfYes ? "Calculating parcel share..." : "",
-                flagged: bfYes,
-                visible: bfYes
+                layerName: "Coastal Erosion Hazard Bands",
+                title: "Coastal Erosion",
+                status: erYes ? "Yes" : "No",
+                detail: erDetail,
+                coverageText: erYes ? "Calculating parcel share..." : "",
+                flagged: erYes,
+                visible: erYes
             },
             {
-                key: "fh",
+                key: "inun",
                 evalType: "intersects",
-                layerName: "Bushfire Hazard",
-                title: "Bushfire Hazard",
-                status: fhYes ? "Yes" : "No",
-                detail: fhYes ? "Flagged in property assessment" : "No intersecting features",
-                coverageText: fhYes ? "Calculating parcel share..." : "",
-                flagged: fhYes,
-                visible: fhYes
+                layerName: "Coastal Inundation Hazard Bands",
+                title: "Coastal Inundation",
+                status: inunYes ? "Yes" : "No",
+                detail: inunDetail,
+                coverageText: inunYes ? "Calculating parcel share..." : "",
+                flagged: inunYes,
+                visible: inunYes
             },
             {
-                key: "wfe",
-                evalType: "centroid",
-                layerName: "Wildfire Exposure SA1",
-                title: "Wildfire Exposure (SA1)",
-                status: wfeDisplay,
-                detail: classifyWildfireExposure(wfeDisplay),
-                coverageText: "",
-                flagged: false,
-                visible: false
+                key: "slr",
+                evalType: "intersects",
+                layerName: "Coastal Projected Sea Level Rise",
+                title: "Sea Level Rise 2050 & 2100",
+                status: slrYes ? "Yes" : "No",
+                detail: "2050: " + (slr2050Yes ? "Yes" : "No") + " | 2100: " + (slr2100Yes ? "Yes" : "No"),
+                coverageText: slrYes ? "Calculating parcel share..." : "",
+                flagged: slrYes,
+                visible: slrYes
             },
             {
-                key: "fl1",
+                key: "ls",
                 evalType: "intersects",
-                layerName: "Flood Hazard 1% AEP",
-                title: "Flood Hazard (1% AEP)",
-                status: fl1Yes ? "Yes" : "No",
-                detail: fl1Yes ? "Flagged in property assessment" : "No intersecting features",
-                coverageText: fl1Yes ? "Calculating parcel share..." : "",
-                flagged: fl1Yes,
-                visible: fl1Yes
+                layerName: "History - Landslide Polygon",
+                title: "Historical Landslides",
+                status: lsYes ? "Yes" : "No",
+                detail: lsYes ? "Flagged in property assessment" : "No intersecting features",
+                coverageText: lsYes ? "Calculating parcel share..." : "",
+                flagged: lsYes,
+                visible: lsYes
             },
             {
-                key: "fl200",
+                key: "df0",
                 evalType: "intersects",
-                layerName: "Flood Hazard 0.5% AEP (1 in 200)",
-                title: "Flood Hazard (0.5% AEP / 1 in 200)",
-                status: fl200Yes ? "Yes" : "No",
-                detail: fl200Yes ? "Flagged in property assessment" : "No intersecting features",
-                coverageText: fl200Yes ? "Calculating parcel share..." : "",
-                flagged: fl200Yes,
-                visible: fl200Yes
+                layerName: "GCC SSP3 7.0 Current Climate 1 in 20 Hazard Class",
+                title: "Debris Flow (Current Climate)",
+                status: df0Yes ? "Yes" : "No",
+                detail: df0Yes ? "Flagged in property assessment" : "No intersecting features",
+                coverageText: df0Yes ? "Calculating parcel share..." : "",
+                flagged: df0Yes,
+                visible: df0Yes
             },
             {
-                key: "fl500",
+                key: "df12",
                 evalType: "intersects",
-                layerName: "Flood Hazard 0.2% AEP (1 in 500)",
-                title: "Flood Hazard (0.2% AEP / 1 in 500)",
-                status: fl500Yes ? "Yes" : "No",
-                detail: fl500Yes ? "Flagged in property assessment" : "No intersecting features",
-                coverageText: fl500Yes ? "Calculating parcel share..." : "",
-                flagged: fl500Yes,
-                visible: fl500Yes
-            },
-            {
-                key: "fldDepth",
-                evalType: "intersects",
-                layerName: "Flood Depth",
-                title: "Flood Depth",
-                status: fldDepthYes ? "Yes" : "No",
-                detail: fldDepthYes ? "Flagged in property assessment" : "No intersecting features",
-                coverageText: fldDepthYes ? "Calculating parcel share..." : "",
-                flagged: fldDepthYes,
-                visible: fldDepthYes
+                layerName: "GCC SSP3 7.0 2100 Climate 1 in 20 Hazard Class",
+                title: "Debris Flow (2100 Climate)",
+                status: df12Yes ? "Yes" : "No",
+                detail: df12Yes ? "Flagged in property assessment" : "No intersecting features",
+                coverageText: df12Yes ? "Calculating parcel share..." : "",
+                flagged: df12Yes,
+                visible: df12Yes
             },
             {
                 key: "heat",
@@ -1549,8 +1443,8 @@ function loadExternalModeScript(modeName) {
                 layerName: "Residential Heat Risk Index in Hobart",
                 title: "Residential Heat Risk",
                 status: heatYes ? "Yes" : "No",
-                detail: heatDetail,
-                coverageText: "",
+                detail: heatYes ? "Flagged in property assessment" : "No intersecting features",
+                coverageText: heatYes ? "Calculating parcel share..." : "",
                 flagged: heatYes,
                 visible: heatYes
             },
@@ -1571,7 +1465,7 @@ function loadExternalModeScript(modeName) {
     }
 
     function shouldShowLegend(assessments) {
-        if (rawMode === "bushfire" || rawMode === "heat") return true;
+        if (rawMode === "bushfire") return true;
         return Array.isArray(assessments) && assessments.some(item =>
             item.evalType === "intersects" && Boolean(item.flagged || item.visible)
         );
@@ -1608,7 +1502,6 @@ function loadExternalModeScript(modeName) {
             "identified as intersecting the selected property.</span>" + badgeHtml;
 
         updateGuidanceSection(overlayItems);
-        renderHeatScalePanel();
         return flaggedCount;
     }
 
@@ -1618,7 +1511,6 @@ function loadExternalModeScript(modeName) {
     }
 
     renderInitialSkeletonCards();
-    renderHeatScalePanel();
 
     require([
         "esri/WebMap",
@@ -1892,11 +1784,6 @@ function loadExternalModeScript(modeName) {
         }
 
         async function computeSingleCoverage(item, parcelGeometry, parcelAreaSqM) {
-            if (item.key === "heat" && !forceFresh && hasHeatArcadeResult(urlHazards)) {
-                item.coverageText = "";
-                return;
-            }
-
             const cfg = ACTIVE_CONFIGS.find(c => c.key === item.key);
             const layer = findLayer(item.layerName);
 
@@ -1906,13 +1793,25 @@ function loadExternalModeScript(modeName) {
             }
 
             try {
-                const features = await queryIntersectingFeatures(
+                const queryFields = item.key === "slr"
+                    ? ["OBJECTID", "TR2050_RU", "TR2100_RU"]
+                    : ["OBJECTID"];
+
+                let features = await queryIntersectingFeatures(
                     layer,
                     parcelGeometry,
-                    ["OBJECTID"],
+                    queryFields,
                     true,
-                    cfg ? cfg.timeoutMs : 12000
+                    cfg ? cfg.timeoutMs : 8000
                 );
+
+                if (item.key === "slr") {
+                    features = features.filter(f => {
+                        const a = (f && f.attributes) || {};
+                        return String(a.TR2050_RU || "").trim() === "2050" ||
+                               String(a.TR2100_RU || "").trim() === "2100";
+                    });
+                }
 
                 const share = computeOverlayShare(parcelGeometry, parcelAreaSqM, features);
                 item.coverageText = share
@@ -1929,7 +1828,7 @@ function loadExternalModeScript(modeName) {
         async function enrichAssessmentsWithCoverage(assessments, parcelGeometry, parcelAreaSqM) {
             if (!parcelGeometry || parcelAreaSqM <= 0) {
                 for (const item of assessments) {
-                    if (item.evalType === "intersects" && item.flagged && !(item.key === "heat" && !forceFresh && hasHeatArcadeResult(urlHazards))) {
+                    if (item.evalType === "intersects" && item.flagged) {
                         item.coverageText = "Parcel area unavailable for share calculation";
                     }
                 }
@@ -2019,13 +1918,6 @@ function loadExternalModeScript(modeName) {
             );
 
             const assessments = (await Promise.all(ACTIVE_CONFIGS.map(async cfg => {
-                if (cfg.key === "heat" && !forceFresh && hasHeatArcadeResult(urlHazards)) {
-                    const built = buildAssessmentsFromURL(urlHazards).find(i => i.key === "heat");
-                    const layer = findLayer(cfg.layerName);
-                    if (layer && built) layer.visible = Boolean(built.visible);
-                    return built || null;
-                }
-
                 const layer = findLayer(cfg.layerName);
                 if (!layer) return null;
 
@@ -2063,9 +1955,53 @@ function loadExternalModeScript(modeName) {
                     }
 
                     const features = await queryIntersectingFeatures(layer, geometry, cfg.fields, false, cfg.timeoutMs);
+
+                    if (cfg.key === "slr") {
+                        let has2050 = false;
+                        let has2100 = false;
+                        for (const feature of features) {
+                            const attrs = (feature && feature.attributes) || {};
+                            if (String(attrs.TR2050_RU || "").trim() === "2050") has2050 = true;
+                            if (String(attrs.TR2100_RU || "").trim() === "2100") has2100 = true;
+                        }
+                        const slrIntersects = has2050 || has2100;
+                        layer.visible = slrIntersects;
+
+                        return {
+                            key: cfg.key,
+                            evalType: "intersects",
+                            layerName: cfg.layerName,
+                            title: cfg.title,
+                            status: slrIntersects ? "Yes" : "No",
+                            detail: "2050: " + (has2050 ? "Yes" : "No") + " | 2100: " + (has2100 ? "Yes" : "No"),
+                            coverageText: slrIntersects ? "Calculating parcel share..." : "",
+                            flagged: slrIntersects,
+                            visible: slrIntersects
+                        };
+                    }
+
+                    if (cfg.key === "er" || cfg.key === "inun") {
+                        const intersects = features.length > 0;
+                        layer.visible = intersects;
+                        const bands = uniqueValues(features, "HAZARD_BAND");
+
+                        return {
+                            key: cfg.key,
+                            evalType: "intersects",
+                            layerName: cfg.layerName,
+                            title: cfg.title,
+                            status: intersects ? "Yes" : "No",
+                            detail: intersects
+                                ? (bands.length ? bands.join(", ") : features.length + " intersecting features")
+                                : "No mapped classifications",
+                            coverageText: intersects ? "Calculating parcel share..." : "",
+                            flagged: intersects,
+                            visible: intersects
+                        };
+                    }
+
                     const intersects = features.length > 0;
                     layer.visible = intersects;
-                    const chrVals = cfg.key === "heat" ? uniqueValues(features, "CHR_Index") : [];
 
                     return {
                         key: cfg.key,
@@ -2073,9 +2009,7 @@ function loadExternalModeScript(modeName) {
                         layerName: cfg.layerName,
                         title: cfg.title,
                         status: intersects ? "Yes" : "No",
-                        detail: intersects
-                            ? (chrVals.length ? "CHR_Index: " + chrVals.join(", ") : features.length + " intersecting features")
-                            : "No intersecting features",
+                        detail: intersects ? features.length + " intersecting features" : "No intersecting features",
                         coverageText: intersects ? "Calculating parcel share..." : "",
                         flagged: intersects,
                         visible: intersects
@@ -2124,9 +2058,6 @@ function loadExternalModeScript(modeName) {
 
         function markCardsSignInRequired(assessments) {
             return assessments.map(item => {
-                if (item.key === "heat" && !forceFresh && hasHeatArcadeResult(urlHazards)) {
-                    return item;
-                }
                 if (item.evalType === "centroid" && item.status && item.status !== "Not supplied") {
                     return item;
                 }
