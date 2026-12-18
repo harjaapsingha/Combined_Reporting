@@ -340,6 +340,48 @@ body {
     font-variant-numeric: tabular-nums;
 }
 
+.heat-scale-box {
+    display: none;
+    margin-top: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #FFF8F2;
+}
+
+.heat-scale-box.visible {
+    display: block;
+}
+
+.heat-scale-title {
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--dark-blue);
+    margin-bottom: 6px;
+}
+
+.heat-scale-detail {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-bottom: 10px;
+}
+
+.heat-scale-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 8px;
+}
+
+.heat-scale-item {
+    background: #ffffff;
+    border: 1px solid #EBCBB2;
+    border-radius: 5px;
+    padding: 7px 10px;
+    font-size: 11.5px;
+    font-weight: bold;
+    color: #4E3629;
+}
+
 .sub-section-title {
     font-size: 12px;
     font-weight: bold;
@@ -622,13 +664,15 @@ body {
         object-fit: contain;
     }
 
-    .legend-box.visible {
+    .legend-box.visible,
+    .heat-scale-box.visible {
         display: block !important;
     }
 
     .section,
     .header,
     .legend-box,
+    .heat-scale-box,
     .footer {
         break-inside: avoid;
     }
@@ -790,6 +834,12 @@ body {
 
         <div class="grid-2" id="hazardGrid"></div>
 
+        <div id="heatScaleBox" class="heat-scale-box">
+            <div class="heat-scale-title">HEAT SUSCEPTIBILITY INDEX — 2025 RASTER SCALE (1–10)</div>
+            <div id="heatScaleDetail" class="heat-scale-detail"></div>
+            <div id="heatScaleGrid" class="heat-scale-grid"></div>
+        </div>
+
         <div id="contextWrapper" style="display: none;">
             <div class="sub-section-title">
                 <svg class="svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -863,6 +913,19 @@ const OAUTH_APP_ID = "CE0ZbRtQykE734Ev";
 const PORTAL_URL = "https://www.arcgis.com";
 const DEFAULT_WEBMAP_ID = "11a64cb3eb6f449fbdbf76afb8560580";
 
+const DEFAULT_HSI_SCALE = [
+    "1 - (Minimal)",
+    "2 - (Very Low)",
+    "3 - (Relatively Low)",
+    "4 - (Moderately Low)",
+    "5 - (Medium)",
+    "6 -(Relatively Moderate)",
+    "7 - (Moderately High)",
+    "8 - (Relatively High)",
+    "9 - (Very High)",
+    "10 - (Extremely High)"
+];
+
 const params = new URLSearchParams(window.location.search);
 const pid = (params.get("pid") || "").trim();
 const address = (params.get("address") || "").trim();
@@ -898,7 +961,7 @@ const REPORT_MODES = {
     heat: {
         title: "Safer Hobart Urban Heat Intelligence Report",
         subtitle: "CITY OF HOBART | RESIDENTIAL HEAT RISK ASSESSMENT",
-        badge: "Filtered: Urban Heat View",
+        badge: "Filtered: Heat View",
         webmapId: DEFAULT_WEBMAP_ID,
         keys: ["heat", "sv"]
     }
@@ -964,7 +1027,7 @@ const HAZARD_CONFIGS = [
         evalType: "intersects",
         layerName: "Residential Heat Risk Index in Hobart",
         title: "Residential Heat Risk",
-        fields: ["OBJECTID"],
+        fields: ["CHR_Index"],
         timeoutMs: 12000,
         timeoutFallbackText: "Intersecting (area calculation unavailable)"
     },
@@ -1158,6 +1221,16 @@ function loadExternalModeScript(modeName) {
         return String(val || "").trim().toLowerCase() === "yes";
     }
 
+    function hasHeatArcadeResult(data) {
+        return Boolean(
+            (data.heat && String(data.heat).trim() !== "") ||
+            (data.heatRiskIndex && String(data.heatRiskIndex).trim() !== "") ||
+            (data.heatDetail && String(data.heatDetail).trim() !== "") ||
+            (data.hsi && String(data.hsi).trim() !== "") ||
+            (data.hsiDetail && String(data.hsiDetail).trim() !== "")
+        );
+    }
+
     function getHazardIcon(key, flagged, evalType) {
         if (evalType === "centroid") {
             return `<svg class="svg-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>`;
@@ -1278,6 +1351,33 @@ function loadExternalModeScript(modeName) {
         `;
     }
 
+    function renderHeatScalePanel() {
+        const box = document.getElementById("heatScaleBox");
+        const detailEl = document.getElementById("heatScaleDetail");
+        const gridEl = document.getElementById("heatScaleGrid");
+        if (!box || !detailEl || !gridEl) return;
+
+        if (rawMode !== "heat") {
+            box.classList.remove("visible");
+            gridEl.innerHTML = "";
+            return;
+        }
+
+        const modeObj = window.SAFER_HOBART_MODES && window.SAFER_HOBART_MODES.heat;
+        const scaleList = (modeObj && Array.isArray(modeObj.hsiScale) && modeObj.hsiScale.length)
+            ? modeObj.hsiScale
+            : DEFAULT_HSI_SCALE;
+
+        const hsiDetailText = (urlHazards.hsiDetail || "").trim() ||
+            "Heat Susceptibility Index (Heat Susceptibility Index 2025 in City of Hobart) — compare map shading to 1 (Minimal) – 10 (Extremely High)";
+
+        box.classList.add("visible");
+        detailEl.textContent = hsiDetailText;
+        gridEl.innerHTML = scaleList.map(label => `
+            <div class="heat-scale-item">${escapeHTML(label)}</div>
+        `).join("");
+    }
+
     function renderGuidanceItem(entry) {
         const heading = `
             <svg class="svg-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1341,7 +1441,7 @@ function loadExternalModeScript(modeName) {
     }
 
     function hasArcadePayload(data) {
-        const checkKeys = ACTIVE_CONFIGS.map(c => c.key).concat(["slr2050", "slr2100"]);
+        const checkKeys = ACTIVE_CONFIGS.map(c => c.key).concat(["slr2050", "slr2100", "heatRiskIndex", "heatDetail", "hsi", "hsiDetail"]);
         return checkKeys.some(k => Boolean(data[k]));
     }
 
@@ -1359,6 +1459,11 @@ function loadExternalModeScript(modeName) {
         const df0Yes      = isYes(data.df0);
         const df12Yes     = isYes(data.df12);
         const heatYes     = isYes(data.heat);
+
+        const chrVal = (data.heatRiskIndex || "").trim();
+        const heatDetail = heatYes
+            ? ((data.heatDetail || "").trim() || (chrVal ? "CHR_Index: " + chrVal : "Flagged in property assessment"))
+            : "No intersecting features";
 
         const erDetail = erYes
             ? (data.erBands && data.erBands.toLowerCase() !== "none" ? data.erBands : "Intersecting features")
@@ -1443,8 +1548,8 @@ function loadExternalModeScript(modeName) {
                 layerName: "Residential Heat Risk Index in Hobart",
                 title: "Residential Heat Risk",
                 status: heatYes ? "Yes" : "No",
-                detail: heatYes ? "Flagged in property assessment" : "No intersecting features",
-                coverageText: heatYes ? "Calculating parcel share..." : "",
+                detail: heatDetail,
+                coverageText: "",
                 flagged: heatYes,
                 visible: heatYes
             },
@@ -1465,7 +1570,7 @@ function loadExternalModeScript(modeName) {
     }
 
     function shouldShowLegend(assessments) {
-        if (rawMode === "bushfire") return true;
+        if (rawMode === "bushfire" || rawMode === "heat") return true;
         return Array.isArray(assessments) && assessments.some(item =>
             item.evalType === "intersects" && Boolean(item.flagged || item.visible)
         );
@@ -1502,6 +1607,7 @@ function loadExternalModeScript(modeName) {
             "identified as intersecting the selected property.</span>" + badgeHtml;
 
         updateGuidanceSection(overlayItems);
+        renderHeatScalePanel();
         return flaggedCount;
     }
 
@@ -1511,6 +1617,7 @@ function loadExternalModeScript(modeName) {
     }
 
     renderInitialSkeletonCards();
+    renderHeatScalePanel();
 
     require([
         "esri/WebMap",
@@ -1784,6 +1891,11 @@ function loadExternalModeScript(modeName) {
         }
 
         async function computeSingleCoverage(item, parcelGeometry, parcelAreaSqM) {
+            if (item.key === "heat" && !forceFresh && hasHeatArcadeResult(urlHazards)) {
+                item.coverageText = "";
+                return;
+            }
+
             const cfg = ACTIVE_CONFIGS.find(c => c.key === item.key);
             const layer = findLayer(item.layerName);
 
@@ -1828,7 +1940,7 @@ function loadExternalModeScript(modeName) {
         async function enrichAssessmentsWithCoverage(assessments, parcelGeometry, parcelAreaSqM) {
             if (!parcelGeometry || parcelAreaSqM <= 0) {
                 for (const item of assessments) {
-                    if (item.evalType === "intersects" && item.flagged) {
+                    if (item.evalType === "intersects" && item.flagged && !(item.key === "heat" && !forceFresh && hasHeatArcadeResult(urlHazards))) {
                         item.coverageText = "Parcel area unavailable for share calculation";
                     }
                 }
@@ -1918,6 +2030,13 @@ function loadExternalModeScript(modeName) {
             );
 
             const assessments = (await Promise.all(ACTIVE_CONFIGS.map(async cfg => {
+                if (cfg.key === "heat" && !forceFresh && hasHeatArcadeResult(urlHazards)) {
+                    const built = buildAssessmentsFromURL(urlHazards).find(i => i.key === "heat");
+                    const layer = findLayer(cfg.layerName);
+                    if (layer && built) layer.visible = Boolean(built.visible);
+                    return built || null;
+                }
+
                 const layer = findLayer(cfg.layerName);
                 if (!layer) return null;
 
@@ -2002,6 +2121,7 @@ function loadExternalModeScript(modeName) {
 
                     const intersects = features.length > 0;
                     layer.visible = intersects;
+                    const chrVals = cfg.key === "heat" ? uniqueValues(features, "CHR_Index") : [];
 
                     return {
                         key: cfg.key,
@@ -2009,7 +2129,9 @@ function loadExternalModeScript(modeName) {
                         layerName: cfg.layerName,
                         title: cfg.title,
                         status: intersects ? "Yes" : "No",
-                        detail: intersects ? features.length + " intersecting features" : "No intersecting features",
+                        detail: intersects
+                            ? (chrVals.length ? "CHR_Index: " + chrVals.join(", ") : features.length + " intersecting features")
+                            : "No intersecting features",
                         coverageText: intersects ? "Calculating parcel share..." : "",
                         flagged: intersects,
                         visible: intersects
@@ -2058,6 +2180,9 @@ function loadExternalModeScript(modeName) {
 
         function markCardsSignInRequired(assessments) {
             return assessments.map(item => {
+                if (item.key === "heat" && !forceFresh && hasHeatArcadeResult(urlHazards)) {
+                    return item;
+                }
                 if (item.evalType === "centroid" && item.status && item.status !== "Not supplied") {
                     return item;
                 }
