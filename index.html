@@ -1069,7 +1069,8 @@ const REPORT_MODES = {
         keys: ["heat"]
     },
     debris_flow: DEBRIS_FLOW_MODE_CONFIG,
-    debrisflow: DEBRIS_FLOW_MODE_CONFIG
+    debrisflow: DEBRIS_FLOW_MODE_CONFIG,
+    coastal_
 };
 
 const HAZARD_CONFIGS = [
@@ -1242,7 +1243,14 @@ function loadExternalModeScript(modeName) {
         script.src = `./${encodeURIComponent(modeName)}.js`;
         script.onload = () => {
             const modesRegistry = window.SAFER_HOBART_MODES || {};
-            const loaded = modesRegistry[modeName] || modesRegistry.debrisFlow || null;
+            const camelName = modeName.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
+            const snakeName = modeName.replace(/([A-Z])/g, "_$1").toLowerCase();
+            const loaded =
+                modesRegistry[modeName] ||
+                modesRegistry[camelName] ||
+                modesRegistry[snakeName] ||
+                null;
+
             if (loaded) {
                 REPORT_MODES[modeName] = loaded;
                 if (Array.isArray(loaded.configs)) {
@@ -1268,6 +1276,7 @@ function loadExternalModeScript(modeName) {
         document.head.appendChild(script);
     });
 }
+
 
 (async function initReport() {
     await loadExternalModeScript(rawMode);
