@@ -2,6 +2,7 @@
 window.SAFER_HOBART_MODES = window.SAFER_HOBART_MODES || {};
 
 (function() {
+    const COASTAL_WEBMAP_ID = "07dbbcfc04e143dfa1809a5b15f7ef07";
     const EROSION_LAYER = "Coastal Erosion Hazard Bands";
     const INUNDATION_LAYER = "Coastal Inundation Hazard Bands";
     const SLR_LAYER = "Coastal Projected Sea Level Rise";
@@ -10,6 +11,7 @@ window.SAFER_HOBART_MODES = window.SAFER_HOBART_MODES || {};
         title: "Safer Hobart Coastal Intelligence Report",
         subtitle: "CITY OF HOBART | COASTAL EROSION, INUNDATION & SEA LEVEL RISE",
         badge: "Filtered: Coastal View",
+        webmapId: COASTAL_WEBMAP_ID,
         keys: ["er", "inun", "slr"],
         configs: [
             {
@@ -45,7 +47,7 @@ window.SAFER_HOBART_MODES = window.SAFER_HOBART_MODES || {};
             const inunYes = isYes(data.inun);
             const slr2050Yes = isYes(data.slr2050);
             const slr2100Yes = isYes(data.slr2100);
-            const slrYes = slr2050Yes || slr2100Yes;
+            const slrYes = slr2050Yes || slr2100Yes || isYes(data.slr);
 
             const rawErBands = (data.erBands || "").trim();
             const erDetail = erYes
@@ -61,9 +63,9 @@ window.SAFER_HOBART_MODES = window.SAFER_HOBART_MODES || {};
                     : "Intersecting features")
                 : (rawInunBands || "Outside Coastal Inundation Hazard Area");
 
-            const slrDetail = slrYes
+            const slrDetail = (slr2050Yes || slr2100Yes)
                 ? ("2050: " + (slr2050Yes ? "Yes" : "No") + " | 2100: " + (slr2100Yes ? "Yes" : "No"))
-                : "No Sea Level Rise Projection Available";
+                : (slrYes ? "Flagged in property assessment" : "No Sea Level Rise Projection Available");
 
             return [
                 {
